@@ -29,6 +29,8 @@ Camera parse_camera(std::stringstream &ss)
 {
 	CameraArgs args;
 	ss >> args.ref.position >> args.ref.forward >> args.fov;
+	if (ss.fail())
+		throw std::runtime_error("parse_camera: invalid line");
 	return Camera(args);
 }
 
