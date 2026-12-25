@@ -24,6 +24,19 @@ float convert_scale(float x, float view_size, float screen_size)
 }
 
 
+// Rough surfaces: tilts a normal that faces the incoming ray, falling back to the
+// original one if the ray would then hit the back side or be reflected inwards
+vec3f perturb_normal(const vec3f& direction, const vec3f& normal, const vec3f& offset)
+{
+    vec3f tilted = (normal + offset).normalize();
+    float incidence = rt::dot(direction, tilted);
+    vec3f reflected = direction - tilted * (2 * incidence);
+
+    if (incidence >= 0 || rt::dot(tilted, normal) <= 0 || rt::dot(reflected, normal) <= 0)
+        return normal;
+    return tilted;
+}
+
 Scenario::Scenario(const Scenario& rhs)
 {
     (void)rhs;
@@ -349,13 +362,10 @@ bool    Scenario::_raytrace_hit(const Ray3f &ray, const Range& rng, HitRecord& r
         rec.geometric_normal = rec.normal;
         if (rt::dot(ray.getDirection(), rec.geometric_normal) > 0)
             rec.geometric_normal *= -1;
+        rec.normal = rec.geometric_normal;
         if (mat.wrinkle > 1e-5)
-        {
-            rec.normal = rec.normal + (vec3d_noise(rec.p) * mat.wrinkle);
-            rec.normal = rec.normal.normalize();
-        }
-        if (rt::dot(ray.getDirection(), rec.normal) > 0)
-            rec.normal *= -1; // -v is invalid ??
+            rec.normal = perturb_normal(ray.getDirection(), rec.geometric_normal,
+                vec3d_noise(rec.p) * mat.wrinkle);
         rec.reflected = ray.reflected(rec.normal);
     }
     return (hit_anything);
