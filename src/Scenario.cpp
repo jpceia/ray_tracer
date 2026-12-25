@@ -177,11 +177,12 @@ void Scenario::draw(const std::string& fname)
             vec3f c2 = this->getPixel(i2, j0);
             vec3f c3 = this->getPixel(i2, j2);
             
-            float grad = 0;
-            grad += (c0 - c1).lengthSquared() * (i - i0) * (i - i0);
-            grad += (c2 - c3).lengthSquared() * (j - j0) * (j - j1);
-            grad /= (N * N);
-            if (grad > epsilon) // recalculate
+            // largest colour difference along the four edges of the block
+            float grad = std::max(
+                std::max((c0 - c1).lengthSquared(), (c2 - c3).lengthSquared()),
+                std::max((c0 - c2).lengthSquared(), (c1 - c3).lengthSquared()));
+            bool sampled = (i == i0 && j == j0);
+            if (grad > epsilon && !sampled) // recalculate
                 columns.push_back(j);
             else // interpolate
             {
