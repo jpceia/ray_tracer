@@ -23,6 +23,8 @@ struct AmbientLight
 {
     vec3f	color;
     float   ratio; //intensity;
+
+    AmbientLight() : color(), ratio(0) {}
 };
 
 struct ScenarioArgs

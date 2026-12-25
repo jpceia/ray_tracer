@@ -16,7 +16,7 @@ Referencial::Referencial()
 {
     _forward[2] = 1.0f;
     _up[1] = 1.0f;
-    _right[0] = 1.0f;
+    _right[0] = -1.0f;
 }
 
 Referencial::Referencial(const ReferencialArgs& args)

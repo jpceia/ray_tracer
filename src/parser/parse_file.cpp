@@ -36,7 +36,8 @@ void	parse_data_item_from_line(Scenario& scenario, const std::string& line)
 void update_scenario_from_file(Scenario& scenario, const std::string& fname)
 {
 	// check the file extension - needs to be .rt
-	if (fname.substr(fname.find_last_of(".")) != ".rt")
+	std::string::size_type dot = fname.find_last_of('.');
+	if (dot == std::string::npos || fname.substr(dot) != ".rt")
 		throw std::runtime_error("Unexpected file extension");
 	// open the file
 	std::ifstream file(fname.c_str());
