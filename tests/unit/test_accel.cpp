@@ -1,7 +1,10 @@
-// The hierarchy must give exactly the same image as testing every shape
+// Every accelerator must give exactly the same image as testing every shape
 #include <cstdlib>
 #include <sstream>
+#include <stdexcept>
 #include "test.hpp"
+#include "accel/BVHAccelerator.hpp"
+#include "accel/LinearAccelerator.hpp"
 
 static float next(unsigned int& state, float min, float max)
 {
@@ -44,18 +47,25 @@ static void add_random_shapes(Scenario& scenario, int count)
     }
 }
 
+static std::vector<vec3f> trace(Scenario& scenario, Accelerator* accelerator, int width, int height)
+{
+    scenario.setAccelerator(accelerator);
+    scenario.prepare();
+    std::vector<vec3f> image;
+    for (int i = 0; i < height; ++i)
+        for (int j = 0; j < width; ++j)
+            image.push_back(scenario.raytrace_pixel(i, j));
+    return image;
+}
+
 static int differences(Scenario& scenario, int width, int height)
 {
-    std::vector<vec3f> linear;
-    for (int i = 0; i < height; ++i)
-        for (int j = 0; j < width; ++j)
-            linear.push_back(scenario.raytrace_pixel(i, j));
-    scenario.prepare();
+    std::vector<vec3f> linear = trace(scenario, new LinearAccelerator(), width, height);
+    std::vector<vec3f> tree = trace(scenario, new BVHAccelerator(), width, height);
     int count = 0;
-    for (int i = 0; i < height; ++i)
-        for (int j = 0; j < width; ++j)
-            if ((scenario.raytrace_pixel(i, j) - linear[i * width + j]).lengthSquared() != 0)
-                ++count;
+    for (std::size_t i = 0; i < linear.size(); ++i)
+        if ((tree[i] - linear[i]).lengthSquared() != 0)
+            ++count;
     return count;
 }
 
@@ -89,4 +99,19 @@ TEST(hierarchy_of_an_empty_scene)
     Scenario scenario(scenario_args(16, 12));
     parse_data_item_from_line(scenario, "A 0.5 255,255,255");
     CHECK(differences(scenario, 16, 12) == 0);
+}
+
+TEST(tracing_an_unprepared_scene_is_an_error)
+{
+    Scenario scenario(scenario_args(16, 12));
+    bool thrown = false;
+    try
+    {
+        scenario.raytrace_pixel(0, 0);
+    }
+    catch (const std::logic_error&)
+    {
+        thrown = true;
+    }
+    CHECK(thrown);
 }

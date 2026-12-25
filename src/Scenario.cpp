@@ -13,6 +13,7 @@
 #include "Scenario.hpp"
 #include "miniRT.hpp"
 #include "gradient.hpp"
+#include "accel/BVHAccelerator.hpp"
 #include "task/WorkManager.hpp"
 #include "task/DrawRowTask.hpp"
 #include <vector>
@@ -59,6 +60,7 @@ Scenario::Scenario(const ScenarioArgs& args) :
     _buf(new vec3f[args.width * args.height]),
     _rng(Range(1e-3, 1e10))
 {
+    _accelerator = new BVHAccelerator();
     _prepared = false;
 }
 
@@ -68,6 +70,7 @@ Scenario::~Scenario()
     for (std::list<AHittable*>::iterator it = _hittables.begin();
         it != _hittables.end(); ++it)
         delete *it;
+    delete _accelerator;
     delete[] _buf;
 }
 
@@ -135,9 +138,16 @@ void Scenario::addHittable(AHittable* hittable)
     }
 }
 
+void Scenario::setAccelerator(Accelerator* accelerator)
+{
+    delete _accelerator;
+    _accelerator = accelerator;
+    _prepared = false;
+}
+
 void Scenario::prepare()
 {
-    _bvh.build(_hittables);
+    _accelerator->build(_hittables);
     _prepared = true;
 }
 
@@ -158,7 +168,7 @@ void Scenario::draw(const std::string& fname)
     if (!file.is_open())
         throw std::runtime_error("Could not open file: " + fname);
 
-    prepare(); // before the threads start: they only read the hierarchy
+    prepare(); // before the threads start: they only read the accelerator
 
     WorkManager manager(_threads);
 
@@ -274,6 +284,9 @@ vec3f    Scenario::raytrace_pixel(int i, int j, int antialias) const
     vec3f    color;
     float a, b;
 
+    if (!_prepared)
+        throw std::logic_error("Scenario::prepare() must be called before tracing");
+
     antialias = antialias ? antialias : _antialias;
     for (int k = 0; k < antialias; ++k)
     {
@@ -342,37 +355,13 @@ vec3f    Scenario::_hit_color(const HitRecord& rec, int n_reflections) const
 // Shadow rays only need to know if anything is in the way, not what is closest
 bool    Scenario::_is_occluded(const Ray3f &ray, float max_dist) const
 {
-    if (_prepared)
-        return _bvh.occluded(ray, _rng, max_dist);
-    for (std::list<AHittable *>::const_iterator it = _hittables.begin(); it != _hittables.end(); ++it)
-    {
-        HitRecord hit_rec;
-        if ((*it)->hit(ray, _rng, hit_rec) && hit_rec.t < max_dist)
-            return (true);
-    }
-    return (false);
+    return _accelerator->occluded(ray, _rng, max_dist);
 }
 
 bool    Scenario::_raytrace_hit(const Ray3f &ray, const Range& rng, HitRecord& rec) const
 {
-    bool hit_anything = false;
+    bool hit_anything = _accelerator->closest(ray, rng, rec);
 
-    if (_prepared)
-        hit_anything = _bvh.closest(ray, rng, rec);
-    else
-    for (std::list<AHittable *>::const_iterator it = _hittables.begin(); it != _hittables.end(); ++it)
-    {
-        HitRecord hit_rec;
-        if ((*it)->hit(ray, rng, hit_rec))
-        {
-            if (!hit_anything || hit_rec.t < rec.t)
-            {
-                rec = hit_rec;
-                rec.hittable = *it;
-                hit_anything = true;    
-            }
-        }
-    }
     if (hit_anything)
     {
         const Material& mat = rec.hittable->getMaterial();

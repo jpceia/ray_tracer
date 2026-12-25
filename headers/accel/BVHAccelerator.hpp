@@ -1,0 +1,54 @@
+#ifndef BVHACCELERATOR_HPP
+# define BVHACCELERATOR_HPP
+
+# include <vector>
+# include "Accelerator.hpp"
+# include "BoundingBox.hpp"
+
+// Bounding volume hierarchy: a binary tree of boxes. Each node has a box around
+// all the shapes below it, so a ray that misses the box skips the whole branch.
+//
+// Build: the shapes of a node are split in two halves at the median of the axis
+// along which their centers spread the most, until at most LEAF_SIZE remain.
+// Infinite shapes have no box: they are kept apart and always tested.
+//
+// Layout: the nodes are stored in one array in depth first order, so the first
+// child of a node is the next element and only the second needs an index.
+//
+// The results match the linear search, except for false hits caused by
+// rounding on very distant rays, which the boxes discard.
+class BVHAccelerator : public Accelerator
+{
+private:
+    static const std::size_t LEAF_SIZE = 2;
+    // splitting at the median halves each level: the depth stays far below this
+    static const int STACK_SIZE = 64;
+
+    struct Node
+    {
+        BoundingBox box;
+        int first; // leaf: first item
+        int count; // leaf: number of items, 0 for inner nodes
+        int right; // inner node: second child
+        int axis;  // inner node: axis that separates the children
+    };
+
+    struct CenterLess; // orders items along an axis
+
+    std::vector<Node> _nodes;
+    std::vector<Item> _items;     // bounded shapes, grouped by leaf
+    std::vector<Item> _unbounded; // infinite shapes
+
+    // appends the node of the items [first, last) followed by its subtrees
+    void _build_node(std::size_t first, std::size_t last);
+
+public:
+    BVHAccelerator() {}
+    virtual ~BVHAccelerator() {}
+
+    void build(const std::list<AHittable*>& hittables);
+    bool closest(const Ray3f& ray, const Range& rng, HitRecord& rec) const;
+    bool occluded(const Ray3f& ray, const Range& rng, float max_dist) const;
+};
+
+#endif

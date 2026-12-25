@@ -11,6 +11,8 @@ TEST(light_behind_a_surface_adds_nothing)
     Scenario* lit = make_scene(lines, 4, scenario_args(64, 48));
     Scenario* unlit = make_scene(lines, 3, scenario_args(64, 48));
 
+    lit->prepare();
+    unlit->prepare();
     for (int i = 0; i < 48; ++i)
         for (int j = 0; j < 64; ++j)
         {

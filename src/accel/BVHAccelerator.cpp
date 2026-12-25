@@ -1,21 +1,14 @@
 #include <algorithm>
-#include "BVH.hpp"
-
-static const std::size_t LEAF_SIZE = 2;
-// splitting at the median halves each level, so the depth stays far below this
-static const int STACK_SIZE = 64;
-
-namespace
-{
+#include "accel/BVHAccelerator.hpp"
 
 // orders items by the center of their box along one axis
-struct CenterLess
+struct BVHAccelerator::CenterLess
 {
     std::size_t axis;
 
     CenterLess(std::size_t axis) : axis(axis) {}
 
-    bool operator()(const BVH::Item& a, const BVH::Item& b) const
+    bool operator()(const Item& a, const Item& b) const
     {
         const BoundingBox* x = a.object->bounds();
         const BoundingBox* y = b.object->bounds();
@@ -25,25 +18,7 @@ struct CenterLess
     }
 };
 
-// keeps the closest of the hits, the first of the list on equal distances
-void try_item(const BVH::Item& item, const Ray3f& ray, const Range& rng,
-    HitRecord& rec, int& order)
-{
-    HitRecord hit;
-
-    if (!item.object->hit(ray, rng, hit))
-        return;
-    if (order < 0 || hit.t < rec.t || (hit.t == rec.t && item.order < order))
-    {
-        rec = hit;
-        rec.hittable = item.object;
-        order = item.order;
-    }
-}
-
-} // namespace
-
-void BVH::build(const std::list<AHittable*>& hittables)
+void BVHAccelerator::build(const std::list<AHittable*>& hittables)
 {
     _nodes.clear();
     _items.clear();
@@ -61,11 +36,10 @@ void BVH::build(const std::list<AHittable*>& hittables)
             _items.push_back(item);
     }
     if (!_items.empty())
-        _build(0, _items.size());
+        _build_node(0, _items.size());
 }
 
-// appends the node of the items [first, last) followed by its subtrees
-void BVH::_build(std::size_t first, std::size_t last)
+void BVHAccelerator::_build_node(std::size_t first, std::size_t last)
 {
     Node node;
     BoundingBox centers;
@@ -86,7 +60,6 @@ void BVH::_build(std::size_t first, std::size_t last)
     if (last - first <= LEAF_SIZE)
         return;
 
-    // split at the median of the axis along which the centers spread the most
     vec3f spread = centers.max - centers.min;
     std::size_t axis = 0;
     if (spread[1] > spread[axis])
@@ -97,22 +70,22 @@ void BVH::_build(std::size_t first, std::size_t last)
     std::nth_element(_items.begin() + first, _items.begin() + middle,
         _items.begin() + last, CenterLess(axis));
 
-    _build(first, middle);
+    _build_node(first, middle);
     int right = static_cast<int>(_nodes.size());
-    _build(middle, last);
+    _build_node(middle, last);
     _nodes[index].count = 0;
     _nodes[index].right = right;
     _nodes[index].axis = static_cast<int>(axis);
 }
 
-bool BVH::closest(const Ray3f& ray, const Range& rng, HitRecord& rec) const
+bool BVHAccelerator::closest(const Ray3f& ray, const Range& rng, HitRecord& rec) const
 {
-    int order = -1;
+    Closest best(rec);
 
     for (std::size_t i = 0; i < _unbounded.size(); ++i)
-        try_item(_unbounded[i], ray, rng, rec, order);
+        test_closest(_unbounded[i], ray, rng, best);
     if (_nodes.empty())
-        return order >= 0;
+        return best.found();
 
     int stack[STACK_SIZE];
     int size = 0;
@@ -122,12 +95,12 @@ bool BVH::closest(const Ray3f& ray, const Range& rng, HitRecord& rec) const
         int index = stack[--size];
         const Node& node = _nodes[index];
         // boxes beyond the best hit cannot improve it
-        if (!node.box.hit(ray, rng.min, order < 0 ? rng.max : rec.t))
+        if (!node.box.hit(ray, rng.min, best.found() ? rec.t : rng.max))
             continue;
         if (node.count > 0)
         {
             for (int i = node.first; i < node.first + node.count; ++i)
-                try_item(_items[i], ray, rng, rec, order);
+                test_closest(_items[i], ray, rng, best);
             continue;
         }
         // visit the child on the side of the origin first (pushed last)
@@ -135,15 +108,13 @@ bool BVH::closest(const Ray3f& ray, const Range& rng, HitRecord& rec) const
         stack[size++] = backwards ? index + 1 : node.right;
         stack[size++] = backwards ? node.right : index + 1;
     }
-    return order >= 0;
+    return best.found();
 }
 
-bool BVH::occluded(const Ray3f& ray, const Range& rng, float max_dist) const
+bool BVHAccelerator::occluded(const Ray3f& ray, const Range& rng, float max_dist) const
 {
-    HitRecord hit;
-
     for (std::size_t i = 0; i < _unbounded.size(); ++i)
-        if (_unbounded[i].object->hit(ray, rng, hit) && hit.t < max_dist)
+        if (test_occluder(_unbounded[i], ray, rng, max_dist))
             return true;
     if (_nodes.empty())
         return false;
@@ -160,7 +131,7 @@ bool BVH::occluded(const Ray3f& ray, const Range& rng, float max_dist) const
         if (node.count > 0)
         {
             for (int i = node.first; i < node.first + node.count; ++i)
-                if (_items[i].object->hit(ray, rng, hit) && hit.t < max_dist)
+                if (test_occluder(_items[i], ray, rng, max_dist))
                     return true;
             continue;
         }

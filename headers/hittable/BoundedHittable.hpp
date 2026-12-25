@@ -2,7 +2,7 @@
 # define BOUNDEDHITTABLE_HPP
 
 # include "AHittable.hpp"
-# include "BoundingBox.hpp"
+# include "accel/BoundingBox.hpp"
 
 // A shape of finite size. The ray is tested against its box before the shape.
 class BoundedHittable : public AHittable

@@ -5,7 +5,9 @@
 # include "Vector.hpp"
 # include "Ray.hpp"
 
-// Axis aligned box
+// Axis aligned box, described by its two extreme corners. It is much cheaper to
+// test a ray against a box than against a shape, and a ray that misses the box
+// cannot hit anything inside it.
 struct BoundingBox
 {
     vec3f min;
