@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Build the working tree, render every scene, time it and compare with the previous step.
 
-Usage: python3 tools/snapshot.py <step-name> [--runs N]
+Usage: python3 tools/snapshot.py <step-name> [--runs N] [--check]
 
 Images go to snapshots/<step-name>/ as PNG, together with a diff image for every
 scene that changed. A summary line per step is appended to snapshots/log.md.
+With --check the exit code is 1 if a scene fails or any pixel changed.
 """
 import argparse
 import json
@@ -116,6 +117,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("step")
     parser.add_argument("--runs", type=int, default=5)
+    parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
 
     steps, previous = previous_step(args.step)
@@ -131,7 +133,8 @@ def main():
                         if f.endswith(".rt"))
         edge_dir = os.path.join(build, "scenes", "edge")
         if os.path.isdir(edge_dir):
-            scenes += sorted("edge/" + f[:-3] for f in os.listdir(edge_dir))
+            scenes += sorted("edge/" + f[:-3] for f in os.listdir(edge_dir)
+                             if f.endswith(".rt"))
 
         for scene in scenes:
             name = scene.replace("/", "_")
@@ -189,6 +192,8 @@ def main():
     with open(os.path.join(OUT, "log.md"), "a") as f:
         f.write(text)
     print(text)
+    if args.check and any(r["exit"] or r["changed"] for r in results.values()):
+        raise SystemExit("check failed: a scene failed or changed")
 
 
 if __name__ == "__main__":
