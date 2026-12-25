@@ -22,7 +22,7 @@ endif
 
 SRCS			= $(shell find $(SRC_DIR) -name '*.cpp' -type f)
 OBJS			= $(SRCS:$(SRC_DIR)/%.cpp=$(BUILD)/%.o)
-TEST_SRCS		= $(shell find $(TEST_DIR)/unit -name '*.cpp' -type f)
+TEST_SRCS		= $(wildcard $(TEST_DIR)/unit/*.cpp)
 TEST_OBJS		= $(TEST_SRCS:$(TEST_DIR)/%.cpp=$(BUILD)/tests/%.o)
 TEST_BIN		= $(BUILD)/unit_tests
 
