@@ -60,6 +60,20 @@ def bad_output_path_fails_before_rendering(tmp):
 
 
 
+@test
+def renders_when_threads_cannot_be_created(tmp):
+    def limit():
+        # each thread asks for a 1 GB stack but only 600 MB may be mapped
+        resource.setrlimit(resource.RLIMIT_STACK, (1 << 30, 1 << 30))
+        resource.setrlimit(resource.RLIMIT_AS, (600 << 20, 600 << 20))
+
+    out = os.path.join(tmp, "o.bmp")
+    result = run(CUBE, out, "64", "48", preexec_fn=limit)
+    assert result.returncode == 0, (result.returncode, result.stderr)
+    assert os.path.getsize(out) == 54 + 192 * 48
+
+
+
 def main():
     failed = 0
     for function in TESTS:

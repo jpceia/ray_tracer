@@ -38,5 +38,6 @@ private:
     TaskQueue _taskQueue;
     pthread_t* _workers;
     const int _numWorkers;
+    int _created; // threads that could actually be started
     bool _running;
 };
