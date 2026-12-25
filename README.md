@@ -47,7 +47,10 @@ Vectors and colours are comma separated, without spaces; colours go from 0 to 25
 A `material` is `color [ambient diffusion specular shininess mirror wrinkle]`.
 The optional values default to `1 1 0 0 0 0` and can be omitted from the end.
 
+Invalid or meaningless values are rejected, with the number of the line.
+
 ## Development
 
+`make test` runs the tests (see [AGENTS.md](AGENTS.md) for the sanitizer builds).
 `python3 tools/snapshot.py <name>` renders every scene, times it and counts the
 pixels that changed since the previous run. See [AGENTS.md](AGENTS.md).
