@@ -13,8 +13,20 @@
 #include "hittable/Disk.hpp"
 
 
+// a disk reaches r * sqrt(1 - n_i^2) from its center along the axis i
+static BoundingBox disk_box(const vec3f& center, const vec3f& normal, float radius)
+{
+    vec3f extent;
+    for (std::size_t i = 0; i < 3; ++i)
+        extent[i] = radius * std::sqrt(std::max(0.0f, 1 - normal[i] * normal[i]));
+    BoundingBox box;
+    box.extend(center - extent);
+    box.extend(center + extent);
+    return box;
+}
+
 Disk::Disk(const DiskArgs& args) :
-    AHittable("Disk", args.material),
+    BoundedHittable("Disk", args.material, disk_box(args.center, args.normal.normalize(), args.radius)),
     _center(args.center),
     _normal(args.normal.normalize()),
     _radius(args.radius),
@@ -24,7 +36,7 @@ Disk::Disk(const DiskArgs& args) :
 
 // non copyable
 Disk::Disk(const Disk& rhs) :
-    AHittable(rhs.getName(), rhs.getMaterial()),
+    BoundedHittable(rhs),
     _center(rhs._center),
     _normal(rhs._normal),
     _radius(rhs._radius),
@@ -39,7 +51,7 @@ Disk& Disk::operator=(const Disk& rhs)
 }
 
 
-bool Disk::hit(const Ray3f& ray, const Range& t_rng, HitRecord& rec) const
+bool Disk::_hit_shape(const Ray3f& ray, const Range& t_rng, HitRecord& rec) const
 {
     rec.normal = _normal;
     float dot_prod = rt::dot(ray.getDirection(), _normal);

@@ -14,7 +14,7 @@
 #ifndef CYLINDER_HPP
 # define CYLINDER_HPP
 
-# include "AHittable.hpp"
+# include "BoundedHittable.hpp"
 
 //struct Range;
 
@@ -27,7 +27,7 @@ struct CylinderArgs
     Material material;
 };
 
-class Cylinder : public AHittable
+class Cylinder : public BoundedHittable
 {
 private:
     const vec3f _base;
@@ -42,13 +42,14 @@ private:
 
     vec3f _get_normal(const vec3f& p) const;
 
+    bool _hit_shape(const Ray3f& ray, const Range& t_rng, HitRecord& rec) const;
+
 public:
     Cylinder(const CylinderArgs& args);
     Cylinder(const Cylinder& rhs);
     
     virtual ~Cylinder() {}
 
-    bool hit(const Ray3f& ray, const Range& t_rng, HitRecord& rec) const;
 };
 
 # endif

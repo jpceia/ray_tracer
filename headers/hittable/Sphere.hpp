@@ -13,7 +13,7 @@
 #ifndef SPHERE_HPP
 # define SPHERE_HPP
 
-# include "AHittable.hpp"
+# include "BoundedHittable.hpp"
 
 struct SphereArgs
 {
@@ -22,7 +22,7 @@ struct SphereArgs
     Material material;
 };
 
-class Sphere : public AHittable
+class Sphere : public BoundedHittable
 {
 private:
     const vec3f _center;
@@ -33,11 +33,12 @@ private:
 
     vec3f _get_normal(const vec3f& p) const;
 
+    bool _hit_shape(const Ray3f& ray, const Range& t_rng, HitRecord& rec) const;
+
 public:
     Sphere(const SphereArgs& args);
     Sphere(const Sphere& rhs);
     virtual ~Sphere() {}
-    bool hit(const Ray3f& ray, const Range& t_rng, HitRecord& rec) const;
 };
 
 #endif

@@ -12,14 +12,22 @@
 
 #include "hittable/Sphere.hpp"
 
+static BoundingBox sphere_box(const vec3f& center, float radius)
+{
+    BoundingBox box;
+    box.extend(center - vec3f(radius));
+    box.extend(center + vec3f(radius));
+    return box;
+}
+
 Sphere::Sphere(const SphereArgs& args) :
-    AHittable("Sphere", args.material),
+    BoundedHittable("Sphere", args.material, sphere_box(args.center, args.radius)),
     _center(args.center),
     _radius_sq(args.radius * args.radius)
 {}
 
 Sphere::Sphere(const Sphere& rhs) :
-    AHittable(rhs.getName(), rhs.getMaterial()),
+    BoundedHittable(rhs),
     _center(rhs._center),
     _radius_sq(rhs._radius_sq)
 {
@@ -51,7 +59,7 @@ vec3f Sphere::_get_normal(const vec3f& p) const
 * t = -h +- sqrt(disc)
 * disc = h * h - <v,v> + R^2 = R^2 - || v - h * d ||^2
 */
-bool Sphere::hit(const Ray3f& ray, const Range& t_rng, HitRecord& rec) const
+bool Sphere::_hit_shape(const Ray3f& ray, const Range& t_rng, HitRecord& rec) const
 {
     vec3f v = ray.getOrigin() - _center;
 

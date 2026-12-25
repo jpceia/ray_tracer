@@ -11,23 +11,23 @@
 /* ************************************************************************** */
 
 #include "hittable/Plane.hpp"
+#include "hittable/APlaneSurface.hpp"
 
 Plane::Plane(const PlaneArgs& args) :
-    APlaneSurface(
-        "Plane",
-        args.material,
-        args.point,
-        args.normal)
+    AHittable("Plane", args.material),
+    _base(args.point),
+    _normal(args.normal)
 {
 }
 
 Plane::Plane(const Plane& rhs) :
-    APlaneSurface(rhs)
+    AHittable(rhs),
+    _base(rhs._base),
+    _normal(rhs._normal)
 {
 }
 
-bool Plane::_check_boundary(const vec3f& p) const
+bool Plane::hit(const Ray3f& ray, const Range& t_rng, HitRecord& rec) const
 {
-    (void)p;
-    return true;
+    return hit_plane(ray, _base, _normal, t_rng, rec);
 }

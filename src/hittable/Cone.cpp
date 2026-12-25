@@ -13,8 +13,21 @@
 #include "hittable/Cone.hpp"
 
 
+// the box of the circle at the base and of the apex
+static BoundingBox cone_box(const vec3f& base, const vec3f& axis, float radius, float height)
+{
+    vec3f extent;
+    for (std::size_t i = 0; i < 3; ++i)
+        extent[i] = radius * std::sqrt(std::max(0.0f, 1 - axis[i] * axis[i]));
+    BoundingBox box;
+    box.extend(base - extent);
+    box.extend(base + extent);
+    box.extend(base + axis * height);
+    return box;
+}
+
 Cone::Cone(const ConeArgs& args) :
-    AHittable("Cone", args.material),
+    BoundedHittable("Cone", args.material, cone_box(args.base, args.direction.normalize(), args.radius, args.height)),
     _base(args.base),
     _direction(args.direction),
     _height(args.height),
@@ -23,7 +36,7 @@ Cone::Cone(const ConeArgs& args) :
 }
 
 Cone::Cone(const Cone& rhs) :
-    AHittable(rhs.getName(), rhs.getMaterial()),
+    BoundedHittable(rhs),
     _base(rhs._base),
     _direction(rhs._direction),
     _height(rhs._height),
@@ -74,7 +87,7 @@ vec3f Cone::_get_normal(const vec3f& p) const
  * 
  * https://math.stackexchange.com/questions/3349384/
  */
-bool Cone::hit(const Ray3f& ray, const Range& t_rng, HitRecord& rec) const
+bool Cone::_hit_shape(const Ray3f& ray, const Range& t_rng, HitRecord& rec) const
 {
     vec3f v = ray.getOrigin() - _base;
     vec3f d_cross_n = rt::cross(ray.getDirection(), _direction);

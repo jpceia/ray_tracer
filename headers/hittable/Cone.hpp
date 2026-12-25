@@ -13,7 +13,7 @@
 #ifndef CONE_HPP
 # define CONE_HPP
 
-# include "AHittable.hpp"
+# include "BoundedHittable.hpp"
 
 struct ConeArgs
 {
@@ -24,7 +24,7 @@ struct ConeArgs
     Material material;
 };
 
-class Cone : public AHittable
+class Cone : public BoundedHittable
 {
 private:
     const vec3f _base;
@@ -39,13 +39,14 @@ private:
 
     vec3f _get_normal(const vec3f& p) const;
     
+    bool _hit_shape(const Ray3f& ray, const Range& t_rng, HitRecord& rec) const;
+
 public:
     Cone(const Cone& rhs);
     Cone(const ConeArgs& args);
     
     virtual ~Cone() {}
 
-    bool hit(const Ray3f& ray, const Range& t_rng, HitRecord& rec) const;
 };
 
 #endif
