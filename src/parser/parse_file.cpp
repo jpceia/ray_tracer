@@ -21,7 +21,7 @@ void	parse_data_item_from_line(Scenario& scenario, const std::string& line)
 	std::string			type;
 
 	ss >> type;
-	if (type == "#") // comment
+	if (type.empty() || type[0] == '#') // blank line or comment
 		return ;
 	if (type == "A")
 		scenario.setAmbientLight(parse_ambient_light(ss));	

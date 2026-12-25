@@ -13,6 +13,7 @@
 #include "miniRT.hpp"
 #include <iostream>
 #include <cstdlib>
+#include <stdexcept>
 
 int	main(int argc, char **argv)
 {
@@ -32,8 +33,16 @@ int	main(int argc, char **argv)
 	}
 	args.n_reflections = 3;
 	args.n_antialias = 2;
-	Scenario scenario(args);
-	update_scenario_from_file(scenario, argv[1]); // parse scenario
-	scenario.draw(argv[2]);
+	try
+	{
+		Scenario scenario(args);
+		update_scenario_from_file(scenario, argv[1]); // parse scenario
+		scenario.draw(argv[2]);
+	}
+	catch (const std::exception& e)
+	{
+		std::cerr << "Error: " << e.what() << std::endl;
+		return (EXIT_FAILURE);
+	}
 	return (EXIT_SUCCESS);
 }
