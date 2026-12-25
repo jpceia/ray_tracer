@@ -37,7 +37,7 @@ private:
     void _pass(int x0, int y0, int h, int dx, int dy, int threads);
 
 public:
-    static const int DEFAULT_STEP = 8;
+    static const int DEFAULT_STEP = 4;
 
     AdaptiveSampler(int step = DEFAULT_STEP);
     void render(Scenario& scenario, int threads);
