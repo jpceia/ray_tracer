@@ -8,7 +8,8 @@
 
 // Bounding volume hierarchy: a tree of boxes over the bounded shapes, so that a
 // ray only tests the shapes near its path. Infinite shapes are tested directly.
-// The results are the same as testing every shape in the order of the list.
+// The results match testing every shape in the order of the list, except for
+// false hits caused by rounding on very distant rays, which the boxes discard.
 class BVH
 {
 public:

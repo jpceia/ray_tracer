@@ -5,6 +5,7 @@ C++98 ray tracer: reads a `.rt` scene file and writes a BMP image.
 ## Layout
 
 - `src/`, `headers/` - sources (`hittable/` geometry, `parser/` scene parsing, `task/` thread pool)
+- `headers/BoundingBox.hpp`, `headers/BVH.hpp` - boxes and the hierarchy searched by every ray
 - `scenes/` - example scenes shown in the README; `scenes/edge/` - parser edge cases
 - `examples/` - committed renders used by the README
 - `tools/snapshot.py` - build, render, time and compare every scene
