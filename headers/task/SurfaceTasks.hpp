@@ -20,24 +20,18 @@ private:
     SurfaceSample* _samples; // one per column
 };
 
-// Shades pixels of one row from their interpolated light, tracing those whose
-// ray misses the object
-class ShadeSurfaceTask : public Task
+// Fills the pixels of one row between the samples
+class FillRowTask : public Task
 {
 public:
-    struct Pixel
-    {
-        int column;
-        SurfaceSample sample;
-    };
-
-    ShadeSurfaceTask(Scenario& scenario, int i, const std::vector<Pixel>& pixels);
+    FillRowTask(Scenario& scenario, int i, int N, const SurfaceSample* surfaces);
     void run();
 
 private:
     Scenario& _scenario;
     int _i;
-    std::vector<Pixel> _pixels;
+    int _N;
+    const SurfaceSample* _surfaces;
 };
 
 #endif

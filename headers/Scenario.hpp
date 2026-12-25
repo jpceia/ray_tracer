@@ -125,6 +125,10 @@ public:
     // renders into fname or, with several cameras, into one file per camera:
     // image.bmp becomes image_<name>.bmp
     void draw(const std::string& fname);
+    // fills the pixels of row i between the samples taken every N pixels, by
+    // interpolating or tracing. surfaces holds what each sample is made of, or
+    // NULL without textures. Rows can be filled in parallel
+    void fill_row(int i, int N, const SurfaceSample* surfaces);
 };
 
 #endif

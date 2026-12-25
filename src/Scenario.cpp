@@ -234,6 +234,81 @@ static bool similar_surfaces(const SurfaceSample* const* corner, float tolerance
     return true;
 }
 
+void Scenario::fill_row(int i, int N, const SurfaceSample* surfaces)
+{
+    const float epsilon = 1e-4;
+    const int grid_width = (_width - 1) / N + 1;
+    const int i0 = (i / N) * N;
+    const int i1 = i0 + N;
+    // the last blocks have no sample beyond them: reuse the last one
+    const int i2 = std::min(i1, ((_height - 1) / N) * N);
+
+    for (int j = 0; j < _width; ++j)
+    {
+        const int j0 = (j / N) * N;
+        const int j1 = j0 + N;
+        const int j2 = std::min(j1, ((_width - 1) / N) * N);
+
+        // samples are only read: other rows use them at the same time
+        if (i == i0 && j == j0)
+            continue;
+        if (surfaces)
+        {
+            const SurfaceSample* corner[4] = {
+                &surfaces[i0 / N * grid_width + j0 / N], &surfaces[i0 / N * grid_width + j2 / N],
+                &surfaces[i2 / N * grid_width + j0 / N], &surfaces[i2 / N * grid_width + j2 / N]
+            };
+            if (uses_texture(corner))
+            {
+                // interpolate the light, not the colour
+                SurfaceSample sample;
+                vec3f color;
+                bool shaded = similar_surfaces(corner, epsilon);
+                if (shaded)
+                {
+                    const float weight[4] = {
+                        static_cast<float>((i1 - i) * (j1 - j)) / (N * N),
+                        static_cast<float>((i1 - i) * (j - j0)) / (N * N),
+                        static_cast<float>((i - i0) * (j1 - j)) / (N * N),
+                        static_cast<float>((i - i0) * (j - j0)) / (N * N)
+                    };
+                    sample.object = corner[0]->object;
+                    for (int k = 0; k < 4; ++k)
+                    {
+                        sample.light += corner[k]->light * weight[k];
+                        sample.reflection += corner[k]->reflection * weight[k];
+                    }
+                    shaded = shade_surface(i, j, sample, color);
+                }
+                setPixel(i, j, shaded ? color : raytrace_pixel(i, j, 1));
+                continue;
+            }
+        }
+
+        const vec3f c0 = getPixel(i0, j0);
+        const vec3f c1 = getPixel(i0, j2);
+        const vec3f c2 = getPixel(i2, j0);
+        const vec3f c3 = getPixel(i2, j2);
+
+        // largest colour difference along the four edges of the block
+        const float grad = std::max(
+            std::max((c0 - c1).lengthSquared(), (c2 - c3).lengthSquared()),
+            std::max((c0 - c2).lengthSquared(), (c1 - c3).lengthSquared()));
+        if (grad > epsilon) // recalculate
+            setPixel(i, j, raytrace_pixel(i, j, 1));
+        else // interpolate
+        {
+            vec3f color;
+            color += c0 * (i1 - i) * (j1 - j);
+            color += c1 * (i1 - i) * (j - j0);
+            color += c2 * (i - i0) * (j1 - j);
+            color += c3 * (i - i0) * (j - j0);
+            color /= (N * N);
+            setPixel(i, j, color);
+        }
+    }
+}
+
 void Scenario::draw(const std::string& fname)
 {
     if (_cameras.size() <= 1)
@@ -281,82 +356,9 @@ void Scenario::_render(const std::string& fname)
     manager.reset();
 
     // Draw full image
+    const SurfaceSample* samples = textured ? &surfaces[0] : NULL;
     for (int i = 0; i < _height; ++i)
-    {
-        columns.clear();
-        std::vector<ShadeSurfaceTask::Pixel> shaded;
-        for (int j = 0; j < _width; ++j)
-        {
-            int i0 = (i / N) * N;
-            int i1 = i0 + N;
-            int j0 = (j / N) * N;
-            int j1 = j0 + N;
-            
-            // the last blocks have no sample beyond them: reuse the last one
-            int i2 = std::min(i1, ((_height - 1) / N) * N);
-            int j2 = std::min(j1, ((_width - 1) / N) * N);
-
-            vec3f c0 = this->getPixel(i0, j0);
-            vec3f c1 = this->getPixel(i0, j2);
-            vec3f c2 = this->getPixel(i2, j0);
-            vec3f c3 = this->getPixel(i2, j2);
-            
-            // largest colour difference along the four edges of the block
-            float grad = std::max(
-                std::max((c0 - c1).lengthSquared(), (c2 - c3).lengthSquared()),
-                std::max((c0 - c2).lengthSquared(), (c1 - c3).lengthSquared()));
-            bool sampled = (i == i0 && j == j0);
-            if (textured && !sampled)
-            {
-                const SurfaceSample* corner[4] = {
-                    &surfaces[i0 / N * grid_width + j0 / N], &surfaces[i0 / N * grid_width + j2 / N],
-                    &surfaces[i2 / N * grid_width + j0 / N], &surfaces[i2 / N * grid_width + j2 / N]
-                };
-                if (uses_texture(corner))
-                {
-                    // interpolate the light, not the colour
-                    if (!similar_surfaces(corner, epsilon))
-                        columns.push_back(j);
-                    else
-                    {
-                        const float weight[4] = {
-                            static_cast<float>((i1 - i) * (j1 - j)) / (N * N),
-                            static_cast<float>((i1 - i) * (j - j0)) / (N * N),
-                            static_cast<float>((i - i0) * (j1 - j)) / (N * N),
-                            static_cast<float>((i - i0) * (j - j0)) / (N * N)
-                        };
-                        ShadeSurfaceTask::Pixel pixel;
-                        pixel.column = j;
-                        pixel.sample.object = corner[0]->object;
-                        for (int k = 0; k < 4; ++k)
-                        {
-                            pixel.sample.light += corner[k]->light * weight[k];
-                            pixel.sample.reflection += corner[k]->reflection * weight[k];
-                        }
-                        shaded.push_back(pixel);
-                    }
-                    continue;
-                }
-            }
-            if (grad > epsilon && !sampled) // recalculate
-                columns.push_back(j);
-            else // interpolate
-            {
-                vec3f color;
-                color += c0 * (i1 - i) * (j1 - j);
-                color += c1 * (i1 - i) * (j - j0);
-                color += c2 * (i - i0) * (j1 - j);
-                color += c3 * (i - i0) * (j - j0);
-                color /= (N * N);
-                this->setPixel(i, j, color);
-            }
-        }
-        if (!columns.empty())
-            manager.push_task(new DrawRowTask(*this, i, columns, 1));
-        if (!shaded.empty())
-            manager.push_task(new ShadeSurfaceTask(*this, i, shaded));
-    }
-
+        manager.push_task(new FillRowTask(*this, i, N, samples));
     manager.push_task(NULL);
     manager.init();
     manager.wait();
