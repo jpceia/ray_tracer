@@ -17,6 +17,8 @@
 #include <memory>
 #include <string>
 #include "accel/create_accelerator.hpp"
+#include "task/hardware_threads.hpp"
+#include <algorithm>
 #include <stdexcept>
 
 // Keeps width * height and the pixel buffers well inside the range of an int
@@ -62,7 +64,7 @@ int	main(int argc, char **argv)
 	}
 	args.width = 1080;
 	args.height = 720;
-	args.n_threads = NUM_THREADS;
+	args.n_threads = static_cast<int>(std::min<long>(hardware_threads(), MAX_THREADS));
 	if (argc >= 5 && (!parse_int(argv[3], MIN_SIZE, MAX_SIZE, args.width)
 			|| !parse_int(argv[4], MIN_SIZE, MAX_SIZE, args.height)))
 	{
