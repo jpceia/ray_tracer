@@ -16,6 +16,7 @@
 #include "task/WorkManager.hpp"
 #include "task/DrawRowTask.hpp"
 #include <vector>
+#include <algorithm>
 
 float convert_scale(float x, float view_size, float screen_size)
 {
@@ -167,10 +168,14 @@ void Scenario::draw(const std::string& fname)
             int j0 = (j / N) * N;
             int j1 = j0 + N;
             
+            // the last blocks have no sample beyond them: reuse the last one
+            int i2 = std::min(i1, ((_height - 1) / N) * N);
+            int j2 = std::min(j1, ((_width - 1) / N) * N);
+
             vec3f c0 = this->getPixel(i0, j0);
-            vec3f c1 = this->getPixel(i0, j1);
-            vec3f c2 = this->getPixel(i1, j0);
-            vec3f c3 = this->getPixel(i1, j1);
+            vec3f c1 = this->getPixel(i0, j2);
+            vec3f c2 = this->getPixel(i2, j0);
+            vec3f c3 = this->getPixel(i2, j2);
             
             float grad = 0;
             grad += (c0 - c1).lengthSquared() * (i - i0) * (i - i0);
