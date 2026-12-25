@@ -35,7 +35,8 @@ ifeq ($(OS), Linux)
 	FLAG_OS		= -DOS_Linux
 endif
 FLAGS_WARN		= -Wall -Wextra -Werror -pedantic-errors
-FLAGS_INC		= -MD -MP -I$(INC_DIR)
+# third party headers are system headers: our warning flags do not apply to them
+FLAGS_INC		= -MD -MP -I$(INC_DIR) -isystem $(INC_DIR)/third_party
 CFLAGS			= $(FLAGS_WARN) $(FLAGS_OPT) $(FLAGS_SAN) $(FLAGS_INC) $(FLAG_OS) -pthread
 LDFLAGS			= $(FLAGS_WARN) $(FLAGS_OPT) $(FLAGS_SAN) -lm -pthread
 

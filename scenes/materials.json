@@ -1,0 +1,8 @@
+{
+  "chrome": { "color": "silver", "diffusion": 0.4, "specular": 0.9, "shininess": 60, "mirror": 0.7 },
+  "matte-white": { "color": "white", "ambient": 0.6, "diffusion": 0.8 },
+  "red-plastic": { "color": "red", "specular": 0.5, "shininess": 30 },
+  "blue-plastic": { "color": "#3060d0", "specular": 0.5, "shininess": 30 },
+  "gold": { "color": "gold", "specular": 0.8, "shininess": 40, "mirror": 0.3 },
+  "rough-stone": { "color": "gray", "diffusion": 0.9, "wrinkle": 0.3 }
+}

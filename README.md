@@ -51,6 +51,9 @@ The optional values default to `1 1 0 0 0 0` and can be omitted from the end.
 
 Invalid or meaningless values are rejected, with the number of the line.
 
+Scenes can also be written in JSON, with named materials: see
+[scenes/README.md](scenes/README.md).
+
 ## Development
 
 `make test` runs the tests (see [AGENTS.md](AGENTS.md) for the sanitizer builds).

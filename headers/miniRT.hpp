@@ -48,13 +48,13 @@ Light		parse_light(std::stringstream& ss);
 
 
 AHittable*	parse_hittable(const std::string& type, std::stringstream& ss);
-Sphere*		parse_sphere(std::stringstream& ss);
-Plane*		parse_plane(std::stringstream& ss);
-Cylinder*	parse_cylinder(std::stringstream& ss);
-Triangle*	parse_triangle(std::stringstream& ss);
-Disk*		parse_disk(std::stringstream& ss);
-Cone*		parse_cone(std::stringstream& ss);
-Parallelogram*	parse_parallelogram(std::stringstream& ss);
+AHittable*		parse_sphere(std::stringstream& ss);
+AHittable*		parse_plane(std::stringstream& ss);
+AHittable*	parse_cylinder(std::stringstream& ss);
+AHittable*	parse_triangle(std::stringstream& ss);
+AHittable*		parse_disk(std::stringstream& ss);
+AHittable*		parse_cone(std::stringstream& ss);
+AHittable*	parse_parallelogram(std::stringstream& ss);
 
 
 /*

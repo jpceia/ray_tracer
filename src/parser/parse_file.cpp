@@ -11,9 +11,10 @@
 /* ************************************************************************** */
 
 #include <sstream>
-#include <fstream>
+#include <memory>
 #include "Scenario.hpp"
 #include "miniRT.hpp"
+#include "scene/SceneReader.hpp"
 
 static void	expect_line_end(std::stringstream& ss)
 {
@@ -61,29 +62,9 @@ void	parse_data_item_from_line(Scenario& scenario, const std::string& line)
 
 void update_scenario_from_file(Scenario& scenario, const std::string& fname)
 {
-	// check the file extension - needs to be .rt
-	std::string::size_type dot = fname.find_last_of('.');
-	if (dot == std::string::npos || fname.substr(dot) != ".rt")
+	std::auto_ptr<SceneReader>	reader(create_scene_reader(fname));
+
+	if (reader.get() == NULL)
 		throw std::runtime_error("Unexpected file extension");
-	// open the file
-	std::ifstream file(fname.c_str());
-	if (!file.is_open())
-		throw std::runtime_error("Error opening file");
-	// read the file
-	std::string	line;
-	for (int number = 1; std::getline(file, line); ++number)
-	{
-		try
-		{
-			parse_data_item_from_line(scenario, line);
-		}
-		catch (const std::exception& e)
-		{
-			std::stringstream message;
-			message << fname << ", line " << number << ": " << e.what();
-			throw std::runtime_error(message.str());
-		}
-	}
-	// close the file
-	file.close();
+	reader->read(scenario, fname);
 }

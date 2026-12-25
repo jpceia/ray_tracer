@@ -1,0 +1,53 @@
+{
+  "ambient": {"ratio": 0.25, "color": "#5a6ea0"},
+  "cameras": [
+    {"position": [0, 11, -19], "direction": [0, -0.42, 1], "fov": 65}
+  ],
+  "lights": [
+    {"position": [14, 18, -10], "intensity": 0.75, "color": "#fff0dc"},
+    {"position": [-16, 9, -4], "intensity": 0.4, "color": "#a0beff"}
+  ],
+  "materials": {
+    "m1": {"color": "#5a7850", "ambient": 0.6, "diffusion": 0.9, "specular": 0, "shininess": 1, "mirror": 0.08, "wrinkle": 0},
+    "m2": {"color": "#cdaa6e", "ambient": 0.5, "diffusion": 1, "specular": 0.3, "shininess": 20},
+    "m3": {"color": "#ffd25a", "ambient": 0.4, "diffusion": 0.8, "specular": 1, "shininess": 80, "mirror": 0.35},
+    "m4": {"color": "#6e4b2d"},
+    "m5": {"color": "#28965a", "ambient": 0.5, "diffusion": 1, "specular": 0.4, "shininess": 30},
+    "m6": {"color": "#1e786e", "ambient": 0.5, "diffusion": 1, "specular": 0.4, "shininess": 30},
+    "m7": {"color": "#6ea03c", "ambient": 0.5, "diffusion": 1, "specular": 0.4, "shininess": 30},
+    "m8": {"color": "#be4646", "ambient": 0.5, "diffusion": 1, "specular": 0.5, "shininess": 40, "mirror": 0.15},
+    "m9": {"color": "#465ac8", "ambient": 0.5, "diffusion": 1, "specular": 0.5, "shininess": 40, "mirror": 0.15},
+    "m10": {"color": "#f0f0f0", "ambient": 0.3, "diffusion": 0.6, "specular": 1, "shininess": 90, "mirror": 0.6},
+    "m11": {"color": "#e67828", "ambient": 0.5, "diffusion": 1, "specular": 0.6, "shininess": 50}
+  },
+  "objects": [
+    {"type": "plane", "point": [0, 0, 0], "normal": [0, 1, 0], "material": "m1"},
+    {"type": "cone", "base": [0, 0, 4], "axis": [0, 1, 0], "radius": 6, "height": 3, "material": "m2"},
+    {"type": "sphere", "center": [0, 3.9, 4], "radius": 0.9, "material": "m3"},
+    {"type": "cylinder", "base": [9.047, 0, 6.288], "axis": [0, 1, 0], "radius": 0.25, "height": 0.8, "material": "m4"},
+    {"type": "cone", "base": [9.047, 0.8, 6.288], "axis": [0, 1, 0], "radius": 1.3, "height": 3, "material": "m5"},
+    {"type": "cylinder", "base": [5.616, 0, 10.049], "axis": [0, 1, 0], "radius": 0.25, "height": 0.8, "material": "m4"},
+    {"type": "cone", "base": [5.616, 0.8, 10.049], "axis": [0, 1, 0], "radius": 1.3, "height": 4, "material": "m6"},
+    {"type": "cylinder", "base": [0.04, 0, 11.5], "axis": [0, 1, 0], "radius": 0.25, "height": 0.8, "material": "m4"},
+    {"type": "cone", "base": [0.04, 0.8, 11.5], "axis": [0, 1, 0], "radius": 1.3, "height": 5, "material": "m7"},
+    {"type": "cylinder", "base": [-5.552, 0, 10.086], "axis": [0, 1, 0], "radius": 0.25, "height": 0.8, "material": "m4"},
+    {"type": "cone", "base": [-5.552, 0.8, 10.086], "axis": [0, 1, 0], "radius": 1.3, "height": 3, "material": "m5"},
+    {"type": "cylinder", "base": [-9.023, 0, 6.347], "axis": [0, 1, 0], "radius": 0.25, "height": 0.8, "material": "m4"},
+    {"type": "cone", "base": [-9.023, 0.8, 6.347], "axis": [0, 1, 0], "radius": 1.3, "height": 4, "material": "m6"},
+    {"type": "cylinder", "base": [-9.047, 0, 1.712], "axis": [0, 1, 0], "radius": 0.25, "height": 0.8, "material": "m4"},
+    {"type": "cone", "base": [-9.047, 0.8, 1.712], "axis": [0, 1, 0], "radius": 1.3, "height": 5, "material": "m7"},
+    {"type": "cylinder", "base": [-5.616, 0, -2.049], "axis": [0, 1, 0], "radius": 0.25, "height": 0.8, "material": "m4"},
+    {"type": "cone", "base": [-5.616, 0.8, -2.049], "axis": [0, 1, 0], "radius": 1.3, "height": 3, "material": "m5"},
+    {"type": "cylinder", "base": [-0.04, 0, -3.5], "axis": [0, 1, 0], "radius": 0.25, "height": 0.8, "material": "m4"},
+    {"type": "cone", "base": [-0.04, 0.8, -3.5], "axis": [0, 1, 0], "radius": 1.3, "height": 4, "material": "m6"},
+    {"type": "cylinder", "base": [5.552, 0, -2.086], "axis": [0, 1, 0], "radius": 0.25, "height": 0.8, "material": "m4"},
+    {"type": "cone", "base": [5.552, 0.8, -2.086], "axis": [0, 1, 0], "radius": 1.3, "height": 5, "material": "m7"},
+    {"type": "cylinder", "base": [9.023, 0, 1.653], "axis": [0, 1, 0], "radius": 0.25, "height": 0.8, "material": "m4"},
+    {"type": "cone", "base": [9.023, 0.8, 1.653], "axis": [0, 1, 0], "radius": 1.3, "height": 3, "material": "m5"},
+    {"type": "cone", "base": [-6, 0, -5], "axis": [0, 1, 0], "radius": 3, "height": 1, "material": "m8"},
+    {"type": "cone", "base": [6, 0, -5], "axis": [0, 1, 0], "radius": 3, "height": 1, "material": "m9"},
+    {"type": "sphere", "center": [-6, 1.6, -5], "radius": 0.7, "material": "m10"},
+    {"type": "sphere", "center": [6, 1.6, -5], "radius": 0.7, "material": "m10"},
+    {"type": "cone", "base": [0, 1.6, -6], "axis": [0.25, 0.35, -1], "radius": 1.4, "height": 3.2, "material": "m11"}
+  ]
+}

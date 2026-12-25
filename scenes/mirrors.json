@@ -1,0 +1,47 @@
+{
+  "ambient": {"ratio": 0.3, "color": "#282846"},
+  "cameras": [
+    {"position": [-2.5, 4, -17], "direction": [0.14, -0.12, 1], "fov": 72}
+  ],
+  "lights": [
+    {"position": [0, 9, -6], "intensity": 0.6, "color": "#ffebd2"},
+    {"position": [-4, 8, 8], "intensity": 0.35, "color": "#8cb4ff"},
+    {"position": [4, 8, 18], "intensity": 0.35, "color": "#ff96b4"}
+  ],
+  "materials": {
+    "m1": {"color": "#787882", "ambient": 0.6, "diffusion": 0.9, "specular": 0.6, "shininess": 30, "mirror": 0.25, "wrinkle": 0.12},
+    "m2": {"color": "#282837", "ambient": 0.8, "diffusion": 0.6},
+    "m3": {"color": "#503264", "ambient": 0.6, "diffusion": 0.8},
+    "m4": {"color": "#c8d2e6", "ambient": 0.15, "diffusion": 0.2, "specular": 0.8, "shininess": 120, "mirror": 0.85},
+    "m5": {"color": "#e6d2c8", "ambient": 0.15, "diffusion": 0.2, "specular": 0.8, "shininess": 120, "mirror": 0.85},
+    "m6": {"color": "#f05050", "ambient": 0.35, "diffusion": 0.85, "specular": 0.9, "shininess": 70, "mirror": 0.3},
+    "m7": {"color": "#d2d2dc", "ambient": 0.3, "diffusion": 0.7, "specular": 0.8, "shininess": 60, "mirror": 0.2},
+    "m8": {"color": "#faaa32", "ambient": 0.35, "diffusion": 0.85, "specular": 0.9, "shininess": 70, "mirror": 0.3},
+    "m9": {"color": "#f0e65a", "ambient": 0.35, "diffusion": 0.85, "specular": 0.9, "shininess": 70, "mirror": 0.3},
+    "m10": {"color": "#5ad278", "ambient": 0.35, "diffusion": 0.85, "specular": 0.9, "shininess": 70, "mirror": 0.3},
+    "m11": {"color": "#3cbee6", "ambient": 0.35, "diffusion": 0.85, "specular": 0.9, "shininess": 70, "mirror": 0.3},
+    "m12": {"color": "#646ef0", "ambient": 0.35, "diffusion": 0.85, "specular": 0.9, "shininess": 70, "mirror": 0.3},
+    "m13": {"color": "#be5adc", "ambient": 0.35, "diffusion": 0.85, "specular": 0.9, "shininess": 70, "mirror": 0.3}
+  },
+  "objects": [
+    {"type": "plane", "point": [0, 0, 0], "normal": [0, 1, 0], "material": "m1"},
+    {"type": "plane", "point": [0, 11, 0], "normal": [0, -1, 0], "material": "m2"},
+    {"type": "plane", "point": [0, 0, 24], "normal": [0, 0, -1], "material": "m3"},
+    {"type": "plane", "point": [-7, 0, 0], "normal": [1, 0, 0], "material": "m4"},
+    {"type": "plane", "point": [7, 0, 0], "normal": [-1, 0, 0], "material": "m5"},
+    {"type": "sphere", "center": [0, 1.1, -5], "radius": 1.1, "material": "m6"},
+    {"type": "cylinder", "base": [-2.5, 0, -3.3], "axis": [0, 1, 0], "radius": 0.3, "height": 7, "material": "m7"},
+    {"type": "sphere", "center": [2.928, 1.1, -1.6], "radius": 1.1, "material": "m8"},
+    {"type": "cylinder", "base": [-5.135, 0, 0.1], "axis": [0, 1, 0], "radius": 0.3, "height": 7, "material": "m7"},
+    {"type": "sphere", "center": [3.407, 1.1, 1.8], "radius": 1.1, "material": "m9"},
+    {"type": "cylinder", "base": [-5.566, 0, 3.5], "axis": [0, 1, 0], "radius": 0.3, "height": 7, "material": "m7"},
+    {"type": "sphere", "center": [1.035, 1.1, 5.2], "radius": 1.1, "material": "m10"},
+    {"type": "cylinder", "base": [-3.431, 0, 6.9], "axis": [0, 1, 0], "radius": 0.3, "height": 7, "material": "m7"},
+    {"type": "sphere", "center": [-2.203, 1.1, 8.6], "radius": 1.1, "material": "m11"},
+    {"type": "cylinder", "base": [4.482, 0, 10.3], "axis": [0, 1, 0], "radius": 0.3, "height": 7, "material": "m7"},
+    {"type": "sphere", "center": [-3.597, 1.1, 12], "radius": 1.1, "material": "m12"},
+    {"type": "cylinder", "base": [5.738, 0, 13.7], "axis": [0, 1, 0], "radius": 0.3, "height": 7, "material": "m7"},
+    {"type": "sphere", "center": [-1.982, 1.1, 15.4], "radius": 1.1, "material": "m13"},
+    {"type": "cylinder", "base": [4.284, 0, 17.1], "axis": [0, 1, 0], "radius": 0.3, "height": 7, "material": "m7"}
+  ]
+}
