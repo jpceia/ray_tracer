@@ -38,9 +38,17 @@ bool deg2eq_solve(const Deg2eqParams& args, Range* rng)
     if (disc < 0)
         return (false);
     float sqrt_disc = std::sqrt(disc);
-    rng->min = (-args.b - sqrt_disc) / (2 * args.a);
-    rng->max = (-args.b + sqrt_disc) / (2 * args.a);
-    if (args.a < 0) // dividing by a negative number reverses the order
+    // adding terms of the same sign avoids cancellation when a * c is small
+    float q = -0.5f * (args.b + (args.b < 0 ? -sqrt_disc : sqrt_disc));
+    if (q == 0) // only possible when b == 0 and c == 0
+    {
+        rng->min = 0;
+        rng->max = 0;
+        return (true);
+    }
+    rng->min = q / args.a;
+    rng->max = args.c / q;
+    if (rng->min > rng->max)
         std::swap(rng->min, rng->max);
     return (true);
 }
