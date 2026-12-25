@@ -64,6 +64,6 @@ Parallelogram*	parse_parallelogram(std::stringstream& ss);
 
 void 		create_bmp(const std::string& fname, int width, int height, vec3f *pixels);
 
-vec3f	vec3d_random(void);
+vec3f	vec3d_noise(const vec3f& p);
 
 #endif

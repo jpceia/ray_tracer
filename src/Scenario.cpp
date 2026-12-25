@@ -319,7 +319,7 @@ bool    Scenario::_raytrace_hit(const Ray3f &ray, const Range& rng, HitRecord& r
         const Material& mat = rec.hittable->getMaterial();
         if (mat.wrinkle > 1e-5)
         {
-            rec.normal = rec.normal + (vec3d_random() * mat.wrinkle);
+            rec.normal = rec.normal + (vec3d_noise(rec.p) * mat.wrinkle);
             rec.normal = rec.normal.normalize();
         }
         if (rt::dot(ray.getDirection(), rec.normal) > 0)
