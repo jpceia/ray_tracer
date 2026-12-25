@@ -15,6 +15,10 @@
 
 # include "AHittable.hpp"
 
+// Vector c such that dot(c, edge) == 1 and dot(c, other) == 0, so that
+// dot(p - base, c) is the coordinate of p along edge, even if not orthogonal
+vec3f coedge(const vec3f& edge, const vec3f& other);
+
 class APlaneSurface : public AHittable
 {
 private:
