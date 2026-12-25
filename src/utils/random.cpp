@@ -41,6 +41,6 @@ vec3f	vec3d_noise(const vec3f& p)
 
 	seed = mix(float_bits(p[0]) ^ mix(float_bits(p[1]) ^ mix(float_bits(p[2]))));
 	for (unsigned int i = 0; i < 3; ++i)
-		v[i] = mix(seed + (i + 1) * 0x9e3779b9u) / 4294967295.0f - 1;
+		v[i] = mix(seed + (i + 1) * 0x9e3779b9u) / 2147483647.5f - 1; // [-1, 1]
 	return (v.normalize());
 }
