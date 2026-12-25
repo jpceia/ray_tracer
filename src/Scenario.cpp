@@ -50,10 +50,6 @@ Scenario& Scenario::operator=(const Scenario& rhs)
     return *this;
 }
 
-Scenario::Scenario()
-{
-}
-
 Scenario::Scenario(const ScenarioArgs& args) :
     _width(args.width),
     _height(args.height),
@@ -85,16 +81,6 @@ int Scenario::getWidth() const
 int Scenario::getHeight() const
 {
     return _height;
-}
-
-int Scenario::getViewWidth() const
-{
-    return _camera.getViewWidth();
-}
-
-int Scenario::getViewHeight() const
-{
-    return _height * _camera.getViewWidth() / _height;
 }
 
 const AmbientLight& Scenario::getAmbientLight() const

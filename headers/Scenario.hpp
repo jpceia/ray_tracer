@@ -60,7 +60,6 @@ private:
     bool  _is_occluded(const Ray3f &ray, float max_dist) const;
     bool  _raytrace_hit(const Ray3f &ray, const Range& rng, HitRecord& rec) const;
 public:
-    Scenario();
     Scenario(const ScenarioArgs& args);
     // Destructor
     ~Scenario();
@@ -70,8 +69,6 @@ public:
     // Getters
     int getWidth() const;
     int getHeight() const;
-    int getViewWidth() const;
-    int getViewHeight() const;
     const AmbientLight& getAmbientLight() const;
     vec3f getCameraPosition() const;
     const std::list<AHittable*>& getHittables() const;

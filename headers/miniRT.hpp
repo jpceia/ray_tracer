@@ -33,8 +33,6 @@
 #  define M_PI 3.14159265358979323846
 # endif
 
-# define BRIGHTNESS_RATIO	2.0
-
 /*
  * Parser
  */
