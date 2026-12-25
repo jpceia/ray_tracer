@@ -16,7 +16,7 @@
 Disk::Disk(const DiskArgs& args) :
     AHittable("Disk", args.material),
     _center(args.center),
-    _normal(args.normal),
+    _normal(args.normal.normalize()),
     _radius(args.radius),
     _radius_sq(args.radius * args.radius)
 {
