@@ -30,6 +30,7 @@ public:
     Task *pop();
     bool isStopped();
     void reset();
+    void abort(); // discards the pending tasks and stops the queue
 
 private:
     // Non-copyable

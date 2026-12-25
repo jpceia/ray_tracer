@@ -73,6 +73,19 @@ bool TaskQueue::isStopped()
     return _stopped;
 }
 
+void TaskQueue::abort()
+{
+    LockGuard lock(_mutex);
+
+    while (!_queue.empty())
+    {
+        delete _queue.front();
+        _queue.pop();
+    }
+    _stopped = true;
+    _cond.broadcast();
+}
+
 void TaskQueue::reset()
 {
     while (!_queue.empty())

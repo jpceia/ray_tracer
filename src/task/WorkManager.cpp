@@ -14,6 +14,8 @@
 #include "task/TaskQueue.hpp"
 #include "task/WorkManager.hpp"
 #include <iostream>
+#include <sstream>
+#include <stdexcept>
 
 void* WorkerThread(void *ptr)
 {
@@ -71,9 +73,6 @@ void WorkManager::wait()
         return ;
     for (int i = 0; i < _created; i++)
         pthread_join(_workers[i], NULL);
-    // without any thread the queued tasks run here
-    if (_created == 0)
-        WorkerThread(&_taskQueue);
     _running = false;
 }
 
@@ -82,10 +81,20 @@ void WorkManager::init()
     if (_running)
         return ;
     _created = 0;
-    for (int i = 0; i < _numWorkers; i++)
-        if (pthread_create(&_workers[_created], NULL, WorkerThread, (void*)&_taskQueue) == 0)
-            ++_created;
     _running = true;
+    for (int i = 0; i < _numWorkers; i++)
+    {
+        if (pthread_create(&_workers[i], NULL, WorkerThread, (void*)&_taskQueue) != 0)
+        {
+            // stop the threads already started before reporting the failure
+            _taskQueue.abort();
+            wait();
+            std::stringstream message;
+            message << "Could not create worker thread " << i + 1 << " of " << _numWorkers;
+            throw std::runtime_error(message.str());
+        }
+        ++_created;
+    }
 }
 
 void WorkManager::push_task(Task* task)
