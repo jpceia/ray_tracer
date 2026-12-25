@@ -222,13 +222,12 @@ void JsonSceneReader::_read_scene(Scenario& scenario, const picojson::value& roo
             const std::string path = indexed("cameras", i);
             JsonObject fields(list[i], path);
             CameraArgs args;
-            if (fields.has("name"))
-                fields.text("name");
+            const std::string name = fields.has("name") ? fields.text("name") : "";
             args.ref.position = fields.vector("position");
             args.ref.forward = fields.vector("direction");
             args.fov = fields.number("fov");
             fields.finish();
-            AT_PATH(path, Camera camera = make_camera(args); if (i == 0) scenario.setCamera(camera));
+            AT_PATH(path, scenario.addCamera(name, make_camera(args)));
         }
     }
     if (scene.has("lights"))

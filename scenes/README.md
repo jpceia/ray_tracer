@@ -15,7 +15,14 @@ Scenes are `.json` files.
 
 Every section is optional. Unknown keys and invalid values are errors, reported
 with their place, such as `objects[3].radius`. If a key is repeated in an object,
-the last one is used. Only the first camera is rendered for now.
+the last one is used.
+
+## Cameras
+
+Each camera produces an image. With several of them, `image.bmp` becomes
+`image_<name>.bmp`, such as `image_front.bmp`. A camera without a name is called
+`camera1`, `camera2` and so on. Names are limited to letters, digits, `-` and
+`_`, and cannot be repeated.
 
 ## Objects
 

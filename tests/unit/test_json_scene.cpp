@@ -145,6 +145,16 @@ TEST(values_must_make_sense)
         CHECK(load_error(bad[i]) != "");
 }
 
+TEST(camera_names_are_safe_and_unique)
+{
+    const std::string camera = "\"position\": [0,0,0], \"direction\": [0,0,1], \"fov\": 60}";
+
+    CHECK(load_error("{\"cameras\": [{" + camera + ", {" + camera + "]}") == "");
+    CHECK(contains(load_error("{\"cameras\": [{\"name\": \"a/b\", " + camera + "]}"), "cameras[0]"));
+    CHECK(contains(load_error("{\"cameras\": [{\"name\": \"a\", " + camera
+        + ", {\"name\": \"a\", " + camera + "]}"), "cameras[1]"));
+}
+
 TEST(other_formats_are_refused_with_a_hint)
 {
     Scenario scenario(scenario_args(8, 8));

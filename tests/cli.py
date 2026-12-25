@@ -156,6 +156,36 @@ def the_converter_rejects_malformed_lines(tmp):
         assert b"line 2" in result.stderr, (line, result.stderr)
 
 
+@test
+def every_camera_produces_its_own_image(tmp):
+    cameras = ['{"name": "front", "position": [0,0,-10], "direction": [0,0,1], "fov": 60}',
+               '{"position": [10,0,0], "direction": [-1,0,0], "fov": 60}']
+    objects = ('"lights": [{"position": [5,5,-5], "intensity": 1}], "objects": [{"type": "sphere",'
+               ' "center": [1,0,0], "radius": 2, "material": {"color": "red"}}]')
+
+    def render(name, chosen):
+        path = os.path.join(tmp, name + ".json")
+        with open(path, "w") as f:
+            f.write('{"cameras": [%s], %s}' % (", ".join(chosen), objects))
+        result = run(path, os.path.join(tmp, name + ".bmp"), "64", "48")
+        assert result.returncode == 0, result.stderr
+        return result
+
+    def image(name):
+        with open(os.path.join(tmp, name + ".bmp"), "rb") as f:
+            return f.read()
+
+    result = render("both", cameras)
+    render("first", cameras[:1])
+    render("second", cameras[1:])
+    assert image("both_front") == image("first")
+    assert image("both_camera2") == image("second")
+    assert image("first") != image("second")
+    assert not os.path.exists(os.path.join(tmp, "both.bmp"))
+    assert result.stdout.decode().split() == [os.path.join(tmp, "both_front.bmp"),
+                                              os.path.join(tmp, "both_camera2.bmp")]
+
+
 def main():
     failed = 0
     for function in TESTS:
