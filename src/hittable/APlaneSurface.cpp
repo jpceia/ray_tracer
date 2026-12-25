@@ -19,7 +19,7 @@ vec3f coedge(const vec3f& edge, const vec3f& other)
 }
 
 APlaneSurface::APlaneSurface(const APlaneSurface& rhs) :
-    AHittable(rhs),
+    BoundedHittable(rhs),
     _base(rhs._base),
     _normal(rhs._normal)
 {
@@ -29,8 +29,9 @@ APlaneSurface::APlaneSurface(
     const std::string& name,
     const Material& mat,
     const vec3f &base,
-    const vec3f &normal) :
-    AHittable(name, mat),
+    const vec3f &normal,
+    const BoundingBox& box) :
+    BoundedHittable(name, mat, box),
     _base(base),
     _normal(normal)
 {
@@ -47,17 +48,21 @@ APlaneSurface::APlaneSurface(
 *   t = - <v,n> / <d,n>
 * with v = r0 - p0
 */
-bool APlaneSurface::hit(const Ray3f& ray, const Range& t_rng, HitRecord& rec) const
+bool hit_plane(const Ray3f& ray, const vec3f& base, const vec3f& normal,
+    const Range& t_rng, HitRecord& rec)
 {
-    float dot_prod = rt::dot(ray.getDirection(), _normal);
+    float dot_prod = rt::dot(ray.getDirection(), normal);
     if (dot_prod == 0)
         return false;
-    rec.t = -rt::dot(ray.getOrigin() - _base, _normal) / dot_prod;
+    rec.t = -rt::dot(ray.getOrigin() - base, normal) / dot_prod;
     if (!t_rng.contains(rec.t))
         return false;
     rec.p = ray.getPointAt(rec.t);
-    if (!_check_boundary(rec.p))
-        return false;
-    rec.normal = _normal;
+    rec.normal = normal;
     return true;
+}
+
+bool APlaneSurface::_hit_shape(const Ray3f& ray, const Range& t_rng, HitRecord& rec) const
+{
+    return hit_plane(ray, _base, _normal, t_rng, rec) && _check_boundary(rec.p);
 }

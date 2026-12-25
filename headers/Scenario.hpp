@@ -18,6 +18,7 @@
 # include "hittable/AHittable.hpp"
 # include "Light.hpp"
 # include "Camera.hpp"
+# include "accel/Accelerator.hpp"
 
 struct AmbientLight
 {
@@ -48,6 +49,8 @@ private:
     Camera _camera;
     std::list<Light> _lights;
     std::list<AHittable*> _hittables;
+    Accelerator* _accelerator;
+    bool _prepared; // the accelerator matches the list of shapes
     vec3f *_buf;
     Range _rng;
 
@@ -86,6 +89,11 @@ public:
     void setPixel(int i, int j, const vec3f& color);
     const vec3f& getPixel(int i, int j) const;
 
+    // replaces the way hits are searched; the scene takes ownership
+    void setAccelerator(Accelerator* accelerator);
+    // must be called after adding shapes and before tracing; only the first
+    // call after a change does any work
+    void prepare();
     void draw(const std::string& fname);
 };
 

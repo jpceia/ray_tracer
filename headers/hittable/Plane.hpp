@@ -13,7 +13,7 @@
 #ifndef PLANE_HPP
 # define PLANE_HPP
 
-# include "APlaneSurface.hpp"
+# include "AHittable.hpp"
 
 struct PlaneArgs
 {
@@ -22,18 +22,20 @@ struct PlaneArgs
     Material material;
 };
 
-class Plane : public APlaneSurface
+class Plane : public AHittable
 {
 private:
     // non-assignable
     Plane& operator=(const Plane& rhs) { (void)rhs; return *this; };
 
-    bool _check_boundary(const vec3f& p) const;
+    const vec3f _base;
+    const vec3f _normal;
 
 public:
     Plane(const Plane& rhs);
     Plane(const PlaneArgs& args);
     virtual ~Plane() {}
+    bool hit(const Ray3f& ray, const Range& t_rng, HitRecord& rec) const;
 };
 
 #endif

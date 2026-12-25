@@ -13,7 +13,7 @@
 #ifndef DISK_HPP
 # define DISK_HPP
 
-# include "AHittable.hpp"
+# include "BoundedHittable.hpp"
 
 //struct Range;
 //struct Material;
@@ -26,7 +26,7 @@ struct DiskArgs
     Material material;
 };
 
-class Disk : public AHittable
+class Disk : public BoundedHittable
 {
 private:
     const vec3f _center;
@@ -37,13 +37,14 @@ private:
     // non-assignable
     Disk& operator=(const Disk& rhs);
 
+    bool _hit_shape(const Ray3f& ray, const Range& t_rng, HitRecord& rec) const;
+
 public:
     Disk(const DiskArgs& args);
     Disk(const Disk& rhs);
 
     virtual ~Disk() {}
 
-    bool hit(const Ray3f& ray, const Range& t_rng, HitRecord& rec) const;
 };
 
 #endif

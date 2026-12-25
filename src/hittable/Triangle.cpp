@@ -12,6 +12,14 @@
 
 #include "hittable/Triangle.hpp"
 
+static BoundingBox triangle_box(const vec3f* v)
+{
+    BoundingBox box;
+    for (std::size_t i = 0; i < 3; ++i)
+        box.extend(v[i]);
+    return box;
+}
+
 Triangle::Triangle(const TriangleArgs& args) :
     APlaneSurface(
         "Triangle",
@@ -20,7 +28,8 @@ Triangle::Triangle(const TriangleArgs& args) :
         rt::cross(
             args.vertex[1] - args.vertex[0],
             args.vertex[2] - args.vertex[0]
-        ).normalize()),
+        ).normalize(),
+        triangle_box(args.vertex)),
     _coedge1(coedge(args.vertex[1] - args.vertex[0], args.vertex[2] - args.vertex[0])),
     _coedge2(coedge(args.vertex[2] - args.vertex[0], args.vertex[1] - args.vertex[0]))
 {

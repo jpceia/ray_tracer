@@ -13,8 +13,22 @@
 #include "hittable/Cylinder.hpp"
 
 
+// the box of the two circles at the ends
+static BoundingBox cylinder_box(const vec3f& base, const vec3f& axis, float radius, float height)
+{
+    vec3f extent;
+    for (std::size_t i = 0; i < 3; ++i)
+        extent[i] = radius * std::sqrt(std::max(0.0f, 1 - axis[i] * axis[i]));
+    BoundingBox box;
+    box.extend(base - extent);
+    box.extend(base + extent);
+    box.extend(base + axis * height - extent);
+    box.extend(base + axis * height + extent);
+    return box;
+}
+
 Cylinder::Cylinder(const CylinderArgs& args) :
-    AHittable("Cylinder", args.material),
+    BoundedHittable("Cylinder", args.material, cylinder_box(args.base, args.direction.normalize(), args.radius, args.height)),
     _base(args.base),
     _direction(args.direction),
     _radius_sq(args.radius * args.radius),
@@ -24,7 +38,7 @@ Cylinder::Cylinder(const CylinderArgs& args) :
 
 // non copyable
 Cylinder::Cylinder(const Cylinder& rhs) :
-    AHittable(rhs.getName(), rhs.getMaterial()),
+    BoundedHittable(rhs),
     _base(rhs._base),
     _direction(rhs._direction),
     _radius_sq(rhs._radius_sq),
@@ -73,7 +87,7 @@ vec3f Cylinder::_get_normal(const vec3f& p) const
  * <r(t) - p0, n> = <d * t + v, n> = t * <d,n> + <v, n> between 0 and H
  * with v = r0 - p0
  */
-bool Cylinder::hit(const Ray3f& ray, const Range& t_rng, HitRecord& rec) const
+bool Cylinder::_hit_shape(const Ray3f& ray, const Range& t_rng, HitRecord& rec) const
 {
     vec3f v = ray.getOrigin() - _base;
     vec3f d_cross_n = rt::cross(ray.getDirection(), _direction);

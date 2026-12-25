@@ -46,6 +46,11 @@ AHittable::~AHittable()
 {
 }
 
+const BoundingBox* AHittable::bounds() const
+{
+    return NULL;
+}
+
 Material AHittable::getMaterial() const
 {
     return _material;

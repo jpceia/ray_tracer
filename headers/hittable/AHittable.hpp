@@ -21,6 +21,7 @@
 //struct HitRecord;
 
 class AHittable;
+struct BoundingBox;
 
 struct HitRecord
 {
@@ -62,6 +63,9 @@ public:
     virtual ~AHittable();
 
     virtual bool hit(const Ray3f& ray, const Range& t_rng, HitRecord& rec) const = 0;
+
+    // box around the shape, or NULL if the shape is infinite
+    virtual const BoundingBox* bounds() const;
 
     Material getMaterial() const;
 

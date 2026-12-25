@@ -13,8 +13,6 @@
 #ifndef MINIRT_H
 # define MINIRT_H
 
-# define NUM_THREADS 8
-
 # include <iostream>
 # include <string>
 # include <sstream>

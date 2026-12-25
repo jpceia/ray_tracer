@@ -12,6 +12,15 @@
 
 #include "hittable/Parallelogram.hpp"
 
+static BoundingBox parallelogram_box(const vec3f* v)
+{
+    BoundingBox box;
+    for (std::size_t i = 0; i < 3; ++i)
+        box.extend(v[i]);
+    box.extend(v[1] + v[2] - v[0]);
+    return box;
+}
+
 Parallelogram::Parallelogram(const ParallelogramArgs& args) :
     APlaneSurface(
         "Parallelogram",
@@ -20,7 +29,8 @@ Parallelogram::Parallelogram(const ParallelogramArgs& args) :
         rt::cross(
             args.vertex[1] - args.vertex[0],
             args.vertex[2] - args.vertex[0]
-        ).normalize()),
+        ).normalize(),
+        parallelogram_box(args.vertex)),
     _coedge1(coedge(args.vertex[1] - args.vertex[0], args.vertex[2] - args.vertex[0])),
     _coedge2(coedge(args.vertex[2] - args.vertex[0], args.vertex[1] - args.vertex[0]))
 {
