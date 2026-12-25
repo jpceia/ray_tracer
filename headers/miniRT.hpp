@@ -67,7 +67,7 @@ Parallelogram*	parse_parallelogram(std::stringstream& ss);
 
 float		clamp_unit(float x);
 unsigned char	to_byte(float x);
-void 		create_bmp(const std::string& fname, int width, int height, vec3f *pixels);
+void 		write_bmp(std::ostream& out, int width, int height, const vec3f *pixels);
 
 vec3f	vec3d_noise(const vec3f& p);
 vec3f	perturb_normal(const vec3f& direction, const vec3f& normal, const vec3f& offset);

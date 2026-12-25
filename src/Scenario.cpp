@@ -16,6 +16,8 @@
 #include "task/WorkManager.hpp"
 #include "task/DrawRowTask.hpp"
 #include <vector>
+#include <fstream>
+#include <stdexcept>
 #include <algorithm>
 
 float convert_scale(float x, float view_size, float screen_size)
@@ -154,6 +156,11 @@ inline const vec3f& Scenario::getPixel(int i, int j) const
 
 void Scenario::draw(const std::string& fname)
 {
+    // open the output first, so that a bad path fails before the rendering
+    std::ofstream file(fname.c_str(), std::ios::out | std::ios::binary);
+    if (!file.is_open())
+        throw std::runtime_error("Could not open file: " + fname);
+
     WorkManager manager(NUM_THREADS);
 
     float epsilon = 1e-4;
@@ -192,7 +199,10 @@ void Scenario::draw(const std::string& fname)
     manager.push_task(NULL);
     manager.init();
     manager.wait();
-    create_bmp(fname, _width,  _height, _buf);
+    write_bmp(file, _width, _height, _buf);
+    file.close();
+    if (file.fail())
+        throw std::runtime_error("Could not write file: " + fname);
 }
 
 vec3f    Scenario::_raytrace_pixel_contribution(float a, float b) const

@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Command line tests: python3 tests/cli.py <ray_tracer binary>."""
 import os
+import resource
 import struct
 import subprocess
 import sys
 import tempfile
+import time
 
 BINARY = os.path.abspath(sys.argv[1])
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -39,6 +41,22 @@ def invalid_sizes_are_rejected(tmp):
         result = run(CUBE, out, *size)
         assert result.returncode == 1, (size, result.returncode)
         assert b"between" in result.stderr, (size, result.stderr)
+
+
+
+@test
+def full_disk_is_reported(tmp):
+    result = run(CUBE, "/dev/full", "64", "48")
+    assert result.returncode == 1, result.returncode
+
+
+
+@test
+def bad_output_path_fails_before_rendering(tmp):
+    start = time.time()
+    result = run(CUBE, os.path.join(tmp, "no_such_dir", "o.bmp"), "8000", "8000")
+    assert result.returncode == 1, result.returncode
+    assert time.time() - start < 2, "rendered before opening the output"
 
 
 

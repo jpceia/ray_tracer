@@ -10,7 +10,7 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include <fstream>
+#include <ostream>
 #include <vector>
 #include "miniRT.hpp"
 
@@ -27,14 +27,9 @@ unsigned char	to_byte(float x)
 	return (static_cast<unsigned char>(255 * clamp_unit(x)));
 }
 
-// creates an BMP file with W x H dimensions, from a given array of pixels
-void create_bmp(const std::string& fname, int width, int height, vec3f* pixels)
+// writes a W x H BMP image from a given array of pixels
+void write_bmp(std::ostream& file, int width, int height, const vec3f* pixels)
 {
-	// open file
-	std::ofstream file;
-	file.open(fname.c_str(), std::ios::out | std::ios::binary);
-	if (!file.is_open())
-		throw std::runtime_error("Could not open file: " + fname);
 	// write header
 	unsigned char header[54] = {
 		'B', 'M', // magic
@@ -87,7 +82,4 @@ void create_bmp(const std::string& fname, int width, int height, vec3f* pixels)
 		}
 		file.write((char*)&row[0], row_size);
 	}
-
-	// close file
-	file.close();
 }
