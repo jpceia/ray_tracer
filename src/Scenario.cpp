@@ -266,10 +266,8 @@ vec3f    Scenario::_hit_light_contribution(const HitRecord &rec, const Light& li
     const Material& mat = rec.hittable->getMaterial();
     Ray3f ray_to_light = Ray3f(rec.p, light.getPosition() - rec.p);
     float dist = (light.getPosition() - rec.p).length();
-    HitRecord hit_before_light;
-    if (_raytrace_hit(ray_to_light, _rng, hit_before_light))
-        if (hit_before_light.t < dist)
-            return (vec3f());
+    if (_is_occluded(ray_to_light, dist))
+        return (vec3f());
     // Diffuse intensity
     float diffuse_intensity = rt::dot(ray_to_light.getDirection(), rec.normal) * mat.diffusion;
     diffuse_intensity = std::max(diffuse_intensity, 0.0f);
@@ -305,6 +303,18 @@ vec3f    Scenario::_hit_color(const HitRecord& rec, int n_reflections) const
     if (n_reflections > 0 && mat.mirror > 1e-3)
         color_shadow += _reflection_contribution(rec, n_reflections);
     return (color_shadow);
+}
+
+// Shadow rays only need to know if anything is in the way, not what is closest
+bool    Scenario::_is_occluded(const Ray3f &ray, float max_dist) const
+{
+    for (std::list<AHittable *>::const_iterator it = _hittables.begin(); it != _hittables.end(); ++it)
+    {
+        HitRecord hit_rec;
+        if ((*it)->hit(ray, _rng, hit_rec) && hit_rec.t < max_dist)
+            return (true);
+    }
+    return (false);
 }
 
 bool    Scenario::_raytrace_hit(const Ray3f &ray, const Range& rng, HitRecord& rec) const
