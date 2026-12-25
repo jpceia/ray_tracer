@@ -14,6 +14,7 @@ On Linux (or WSL), with `clang++` and `make`:
 make
 ./ray_tracer scenes/cube.rt cube.bmp              # 1080x720
 ./ray_tracer scenes/cube.rt cube.bmp 4320 2880    # custom size
+./ray_tracer scenes/cube.rt cube.bmp 1080 720 1   # one worker thread (default 8)
 ```
 
 ## Examples

@@ -55,6 +55,7 @@ Scenario::Scenario(const ScenarioArgs& args) :
     _height(args.height),
     _antialias(args.n_antialias),
     _reflections(args.n_reflections),
+    _threads(args.n_threads),
     _buf(new vec3f[args.width * args.height]),
     _rng(Range(1e-3, 1e10))
 {
@@ -147,7 +148,7 @@ void Scenario::draw(const std::string& fname)
     if (!file.is_open())
         throw std::runtime_error("Could not open file: " + fname);
 
-    WorkManager manager(NUM_THREADS);
+    WorkManager manager(_threads);
 
     int N = 2 * 2;
     float epsilon = 1e-4;

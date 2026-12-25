@@ -82,6 +82,25 @@ def fails_when_threads_cannot_be_created(tmp):
 
 
 
+@test
+def thread_count_does_not_change_the_image(tmp):
+    images = []
+    for threads in ("1", "8"):
+        out = os.path.join(tmp, threads + ".bmp")
+        assert run(CUBE, out, "160", "120", threads).returncode == 0
+        with open(out, "rb") as f:
+            images.append(f.read())
+    assert images[0] == images[1]
+
+
+@test
+def invalid_thread_counts_are_rejected(tmp):
+    out = os.path.join(tmp, "o.bmp")
+    for threads in ("0", "-1", "257", "4x"):
+        result = run(CUBE, out, "64", "48", threads)
+        assert result.returncode == 1, (threads, result.returncode)
+
+
 def main():
     failed = 0
     for function in TESTS:

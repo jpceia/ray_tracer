@@ -33,6 +33,7 @@ struct ScenarioArgs
 	int		height;
 	int		n_reflections;
 	int		n_antialias;
+	int		n_threads;
 };
 
 class Scenario
@@ -42,6 +43,7 @@ private:
     int _height;
     int _antialias;
     int _reflections;
+    int _threads;
     AmbientLight _ambient_light;
     Camera _camera;
     std::list<Light> _lights;

@@ -49,6 +49,7 @@ inline ScenarioArgs scenario_args(int width, int height, int antialias = 1)
     args.height = height;
     args.n_reflections = 3;
     args.n_antialias = antialias;
+    args.n_threads = 4;
     return args;
 }
 
