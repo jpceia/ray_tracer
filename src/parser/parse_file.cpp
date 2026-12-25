@@ -71,8 +71,19 @@ void update_scenario_from_file(Scenario& scenario, const std::string& fname)
 		throw std::runtime_error("Error opening file");
 	// read the file
 	std::string	line;
-	while (std::getline(file, line))
-		parse_data_item_from_line(scenario, line); // parse the line
+	for (int number = 1; std::getline(file, line); ++number)
+	{
+		try
+		{
+			parse_data_item_from_line(scenario, line);
+		}
+		catch (const std::exception& e)
+		{
+			std::stringstream message;
+			message << fname << ", line " << number << ": " << e.what();
+			throw std::runtime_error(message.str());
+		}
+	}
 	// close the file
 	file.close();
 }

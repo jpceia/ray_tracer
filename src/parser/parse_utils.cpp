@@ -16,6 +16,12 @@ float	read_float(std::stringstream& ss)
 	return (value);
 }
 
+void	require(bool condition, const char* message)
+{
+	if (!condition)
+		throw std::runtime_error(message);
+}
+
 // true if there is nothing but blanks left on the line
 bool	at_line_end(std::stringstream& ss)
 {
