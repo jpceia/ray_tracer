@@ -8,6 +8,7 @@ scene that changed. A summary line per step is appended to snapshots/log.md.
 With --check the exit code is 1 if a scene fails or any pixel changed.
 """
 import argparse
+import glob
 import json
 import os
 import shutil
@@ -155,14 +156,19 @@ def main():
             result = {"exit": code, "wall": statistics.median(walls),
                       "cpu": statistics.median(cpus), "changed": None}
             if code == 0:
-                image = read_bmp(bmp)
-                write_png(os.path.join(out, name + ".png"), *image)
-                old = previous and os.path.join(OUT, previous, name + ".png")
-                if old and os.path.exists(old):
-                    result["changed"], rows = diff_images(read_png(old), image)
-                    if result["changed"]:
-                        write_png(os.path.join(out, name + ".diff.png"),
-                                  image[0], image[1], rows)
+                # a scene with several cameras writes one file per camera
+                stem = bmp[:-len(".bmp")]
+                for path in [bmp] if os.path.exists(bmp) else sorted(glob.glob(stem + "_*.bmp")):
+                    picture = os.path.basename(path)[:-len(".bmp")]
+                    image = read_bmp(path)
+                    write_png(os.path.join(out, picture + ".png"), *image)
+                    old = previous and os.path.join(OUT, previous, picture + ".png")
+                    if old and os.path.exists(old):
+                        changed, rows = diff_images(read_png(old), image)
+                        result["changed"] = (result["changed"] or 0) + changed
+                        if changed:
+                            write_png(os.path.join(out, picture + ".diff.png"),
+                                      image[0], image[1], rows)
             if code == 0 and not scene.startswith("edge/"):
                 walls = []
                 for _ in range(args.runs):
