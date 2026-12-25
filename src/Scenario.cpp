@@ -59,6 +59,7 @@ Scenario::Scenario(const ScenarioArgs& args) :
     _buf(new vec3f[args.width * args.height]),
     _rng(Range(1e-3, 1e10))
 {
+    _prepared = false;
 }
 
 // Destructor
@@ -128,7 +129,16 @@ void Scenario::addLight(const Light& light)
 void Scenario::addHittable(AHittable* hittable)
 {
     if (hittable)
+    {
         _hittables.push_back(hittable);
+        _prepared = false;
+    }
+}
+
+void Scenario::prepare()
+{
+    _bvh.build(_hittables);
+    _prepared = true;
 }
 
 void Scenario::setPixel(int i, int j, const vec3f& color)
@@ -147,6 +157,8 @@ void Scenario::draw(const std::string& fname)
     std::ofstream file(fname.c_str(), std::ios::out | std::ios::binary);
     if (!file.is_open())
         throw std::runtime_error("Could not open file: " + fname);
+
+    prepare(); // before the threads start: they only read the hierarchy
 
     WorkManager manager(_threads);
 
@@ -330,6 +342,8 @@ vec3f    Scenario::_hit_color(const HitRecord& rec, int n_reflections) const
 // Shadow rays only need to know if anything is in the way, not what is closest
 bool    Scenario::_is_occluded(const Ray3f &ray, float max_dist) const
 {
+    if (_prepared)
+        return _bvh.occluded(ray, _rng, max_dist);
     for (std::list<AHittable *>::const_iterator it = _hittables.begin(); it != _hittables.end(); ++it)
     {
         HitRecord hit_rec;
@@ -343,6 +357,9 @@ bool    Scenario::_raytrace_hit(const Ray3f &ray, const Range& rng, HitRecord& r
 {
     bool hit_anything = false;
 
+    if (_prepared)
+        hit_anything = _bvh.closest(ray, rng, rec);
+    else
     for (std::list<AHittable *>::const_iterator it = _hittables.begin(); it != _hittables.end(); ++it)
     {
         HitRecord hit_rec;

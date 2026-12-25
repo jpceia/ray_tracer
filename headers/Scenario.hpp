@@ -18,6 +18,7 @@
 # include "hittable/AHittable.hpp"
 # include "Light.hpp"
 # include "Camera.hpp"
+# include "BVH.hpp"
 
 struct AmbientLight
 {
@@ -48,6 +49,8 @@ private:
     Camera _camera;
     std::list<Light> _lights;
     std::list<AHittable*> _hittables;
+    BVH _bvh;
+    bool _prepared; // the hierarchy matches the list of shapes
     vec3f *_buf;
     Range _rng;
 
@@ -86,6 +89,8 @@ public:
     void setPixel(int i, int j, const vec3f& color);
     const vec3f& getPixel(int i, int j) const;
 
+    // builds the hierarchy; without it every shape is tested
+    void prepare();
     void draw(const std::string& fname);
 };
 
