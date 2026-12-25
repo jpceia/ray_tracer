@@ -1,5 +1,5 @@
 {
-  "libraries": ["materials.json"],
+  "libraries": ["libraries/materials.json"],
   "ambient": { "ratio": 0.9, "color": "#46506e" },
   "cameras": [ { "name": "front", "position": [0, 2, -12], "direction": [0, -0.12, 1], "fov": 60 } ],
   "lights": [

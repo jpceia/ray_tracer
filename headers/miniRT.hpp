@@ -16,6 +16,7 @@
 # include <iostream>
 # include <string>
 # include <sstream>
+# include <stdexcept>
 # include "hittable/AHittable.hpp"
 # include "hittable/Sphere.hpp"
 # include "hittable/Plane.hpp"
@@ -31,31 +32,11 @@
 #  define M_PI 3.14159265358979323846
 # endif
 
-/*
- * Parser
- */
-void 		update_scenario_from_file(Scenario& scenario, const std::string& fname);
-void		parse_data_item_from_line(Scenario& scenario, const std::string& line);
-float		read_float(std::stringstream& ss);
-void		require(bool condition, const char* message);
-bool		at_line_end(std::stringstream& ss);
-vec3f		parse_rgb(std::stringstream& ss);
-Material	parse_material(std::stringstream& ss);
+// Reads the scene file into the scenario
+void update_scenario_from_file(Scenario& scenario, const std::string& fname);
 
-AmbientLight parse_ambient_light(std::stringstream& ss);
-Camera		parse_camera(std::stringstream& ss);
-Light		parse_light(std::stringstream& ss);
-
-
-AHittable*	parse_hittable(const std::string& type, std::stringstream& ss);
-AHittable*		parse_sphere(std::stringstream& ss);
-AHittable*		parse_plane(std::stringstream& ss);
-AHittable*	parse_cylinder(std::stringstream& ss);
-AHittable*	parse_triangle(std::stringstream& ss);
-AHittable*		parse_disk(std::stringstream& ss);
-AHittable*		parse_cone(std::stringstream& ss);
-AHittable*	parse_parallelogram(std::stringstream& ss);
-
+// throws std::runtime_error with the message if the condition is false
+void require(bool condition, const char* message);
 
 /*
  * UTILS
@@ -67,5 +48,6 @@ void 		write_bmp(std::ostream& out, int width, int height, const vec3f *pixels);
 
 vec3f	vec3d_noise(const vec3f& p);
 vec3f	perturb_normal(const vec3f& direction, const vec3f& normal, const vec3f& offset);
+
 
 #endif

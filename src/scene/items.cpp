@@ -1,5 +1,11 @@
 #include "scene/items.hpp"
 
+void require(bool condition, const char* message)
+{
+    if (!condition)
+        throw std::runtime_error(message);
+}
+
 static void require_area(const vec3f* vertex)
 {
     require(rt::cross(vertex[1] - vertex[0], vertex[2] - vertex[0]).lengthSquared() > 0,

@@ -129,12 +129,12 @@ def main():
     with tempfile.TemporaryDirectory() as build:
         copy_sources(build)
         subprocess.run(["make", "-s", "-j8", "ray_tracer"], cwd=build, check=True)
-        scenes = sorted(f[:-3] for f in os.listdir(os.path.join(build, "scenes"))
-                        if f.endswith(".rt"))
+        scenes = sorted(f[:-5] for f in os.listdir(os.path.join(build, "scenes"))
+                        if f.endswith(".json"))
         edge_dir = os.path.join(build, "scenes", "edge")
         if os.path.isdir(edge_dir):
-            scenes += sorted("edge/" + f[:-3] for f in os.listdir(edge_dir)
-                             if f.endswith(".rt"))
+            scenes += sorted("edge/" + f[:-5] for f in os.listdir(edge_dir)
+                             if f.endswith(".json"))
 
         for scene in scenes:
             name = scene.replace("/", "_")
@@ -143,7 +143,7 @@ def main():
             for _ in range(1 if scene.startswith("edge/") else args.runs):
                 before = os.times()
                 start = time.perf_counter()
-                code = subprocess.run(["./ray_tracer", "scenes/%s.rt" % scene, bmp],
+                code = subprocess.run(["./ray_tracer", "scenes/%s.json" % scene, bmp],
                                       cwd=build, stdout=subprocess.DEVNULL,
                                       stderr=subprocess.DEVNULL).returncode
                 walls.append(time.perf_counter() - start)
@@ -167,7 +167,7 @@ def main():
                 walls = []
                 for _ in range(args.runs):
                     start = time.perf_counter()
-                    subprocess.run(["./ray_tracer", "scenes/%s.rt" % scene, bmp] + BENCH_SIZE,
+                    subprocess.run(["./ray_tracer", "scenes/%s.json" % scene, bmp] + BENCH_SIZE,
                                    cwd=build, check=True)
                     walls.append(time.perf_counter() - start)
                 result["bench"] = statistics.median(walls)

@@ -4,7 +4,8 @@
 # include <string>
 # include "Scenario.hpp"
 
-// Fills a scenario from a file. One derived class per format.
+// Fills a scenario from a file. One derived class per format; .json is the
+// only one for now.
 class SceneReader
 {
 private:

@@ -1,10 +1,10 @@
 # Scene formats
 
-The format is chosen by the extension: `.rt` (see the main README) or `.json`.
+Scenes are `.json` files.
 
 ```json
 {
-  "libraries": ["materials.json"],
+  "libraries": ["libraries/materials.json"],
   "ambient": { "ratio": 0.2, "color": "white" },
   "cameras": [ { "name": "front", "position": [0, 0, -20], "direction": [0, 0, 1], "fov": 70 } ],
   "lights": [ { "position": [-12, 7, -10], "intensity": 0.5, "color": "#ffffff" } ],
@@ -36,7 +36,7 @@ the last one is used. Only the first camera is rendered for now.
 `shininess`, `mirror` and `wrinkle` to 0.
 
 `libraries` lists files that hold only materials, by name, such as
-`materials.json`. Paths are relative to the scene. Later definitions replace
+`libraries/materials.json`. Paths are relative to the scene. Later definitions replace
 earlier ones, and those of the scene replace those of the libraries.
 
 ## Colours
@@ -45,8 +45,25 @@ earlier ones, and those of the scene replace those of the libraries.
 silver, red, maroon, orange, yellow, olive, lime, green, cyan, teal, blue, navy,
 magenta, purple, pink, brown, gold (CSS values: `green` is `#008000`).
 
-## Converting
+## Legacy `.rt` scenes
+
+The ray tracer no longer reads them. `tools/rt2json.py` converts them:
 
 ```sh
-python3 tools/rt2json.py scenes/cube.rt   # writes scenes/cube.json
+python3 tools/rt2json.py scenes/legacy/cube.rt   # writes scenes/legacy/cube.json
 ```
+
+One item per line, values separated by blanks, vectors and colours as `x,y,z`.
+Lines starting with `#` are comments.
+
+| item | line |
+|---|---|
+| ambient light | `A ratio color` |
+| camera | `C position direction fov` |
+| light | `l position intensity [color]` |
+| sphere, plane | `sp center radius material`, `pl point normal material` |
+| cylinder, cone | `cy base axis radius height material`, `co ...` |
+| disk | `di center normal radius material` |
+| triangle, parallelogram | `tr v1 v2 v3 material`, `pa corner adjacent1 adjacent2 material` |
+
+A `material` is `color [ambient diffusion specular shininess mirror wrinkle]`.

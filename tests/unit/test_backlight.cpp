@@ -2,14 +2,13 @@
 
 TEST(light_behind_a_surface_adds_nothing)
 {
-    const char* const lines[] = {
-        "A 0.1 255,255,255",
-        "C 0,1,-10 0,-0.1,1 60",
-        "pl 0,0,0 0,1,0 200,200,200 1 1 1 30",
-        "l 0,-1,10 1",
-    };
-    Scenario* lit = make_scene(lines, 4, scenario_args(64, 48));
-    Scenario* unlit = make_scene(lines, 3, scenario_args(64, 48));
+    const std::string scene = "{\"ambient\": {\"ratio\": 0.1, \"color\": \"white\"},"
+        "\"cameras\": [{\"position\": [0,1,-10], \"direction\": [0,-0.1,1], \"fov\": 60}],"
+        "\"objects\": [{\"type\": \"plane\", \"point\": [0,0,0], \"normal\": [0,1,0], \"material\":"
+        "{\"color\": [200,200,200], \"specular\": 1, \"shininess\": 30}}]";
+    Scenario* lit = make_scene(scene
+        + ", \"lights\": [{\"position\": [0,-1,10], \"intensity\": 1}]}", scenario_args(64, 48));
+    Scenario* unlit = make_scene(scene + "}", scenario_args(64, 48));
 
     lit->prepare();
     unlit->prepare();

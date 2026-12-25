@@ -2,7 +2,6 @@
 """Command line tests: python3 tests/cli.py <ray_tracer binary>."""
 import os
 import resource
-import shutil
 import struct
 import subprocess
 import sys
@@ -11,7 +10,8 @@ import time
 
 BINARY = os.path.abspath(sys.argv[1])
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CUBE = os.path.join(ROOT, "scenes", "cube.rt")
+CUBE = os.path.join(ROOT, "scenes", "cube.json")
+CONVERTER = os.path.join(ROOT, "tools", "rt2json.py")
 TESTS = []
 # sanitizers reserve huge amounts of memory and slow everything down
 SANITIZED = bool(os.environ.get("SANITIZE"))
@@ -122,17 +122,38 @@ def unknown_accelerators_are_rejected(tmp):
     assert b"median|sah|linear" in result.stderr, result.stderr
 
 
+def convert(tmp, content):
+    path = os.path.join(tmp, "scene.rt")
+    with open(path, "w") as f:
+        f.write(content)
+    return subprocess.run([sys.executable, CONVERTER, path], stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE)
+
+
 @test
-def the_converter_reproduces_the_committed_scenes(tmp):
-    scenes = os.path.dirname(CUBE)
-    converter = os.path.join(os.path.dirname(scenes), "tools", "rt2json.py")
-    for name in ("columns", "cones", "cube", "gallery", "mirrors", "orrery", "test"):
-        copy = os.path.join(tmp, name + ".rt")
-        shutil.copy(os.path.join(scenes, name + ".rt"), copy)
-        subprocess.check_call([sys.executable, converter, copy], stdout=subprocess.DEVNULL)
-        with open(os.path.join(tmp, name + ".json")) as made, \
-                open(os.path.join(scenes, name + ".json")) as committed:
-            assert made.read().split() == committed.read().split(), name
+def the_converter_reproduces_the_cube_scene(tmp):
+    with open(os.path.join(ROOT, "scenes", "legacy", "cube.rt")) as f:
+        result = convert(tmp, f.read())
+    assert result.returncode == 0, result.stderr
+    with open(os.path.join(tmp, "scene.json")) as made, open(CUBE) as committed:
+        assert made.read().split() == committed.read().split()
+
+
+@test
+def the_converter_accepts_comments_and_spaces_after_commas(tmp):
+    result = convert(tmp, "\n#no space\n   \r\nsp 0, 0, 0 1 255,0,0 1 1 0 0 0 0.1\r\nl 0,5,0 .5\n")
+    assert result.returncode == 0, result.stderr
+
+
+@test
+def the_converter_rejects_malformed_lines(tmp):
+    for line in ("l 0,5,0", "l 0,5,0 abc", "l 0,5,0 nan", "l 0,5,0 0.5 255,255,255 extra",
+                 "sp 0,0,0", "sp 0,0,0 1", "sp 0 0 0 1 255,0,0", "sp 0,0 1 255,0,0",
+                 "sp 0,0,0 1 255,0,0 1 1 0 0 0 abc", "sp 0,0,0 1 255,0,0 1 1 0 0 0 0,12",
+                 "sp 0,0,0 1 255,0,0 1 1 0 0 0 0 7", "A 0.5", "xx 1,2,3"):
+        result = convert(tmp, "# first line\n" + line + "\n")
+        assert result.returncode == 1, (line, result.returncode)
+        assert b"line 2" in result.stderr, (line, result.stderr)
 
 
 def main():

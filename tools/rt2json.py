@@ -3,11 +3,15 @@
 
 Usage: rt2json.py scene.rt [...]    writes scene.json next to each file
 
-The values are checked by the ray tracer when the scene is read, not here.
+The .rt format is no longer read by the ray tracer: this is its legacy support.
+The layout of every line is checked here; whether the values make sense (such as
+a positive radius) is checked by the ray tracer when it reads the result.
 """
 import json
+import re
 import sys
 
+NUMBER = re.compile(r"[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$")
 MATERIAL = ("ambient", "diffusion", "specular", "shininess", "mirror", "wrinkle")
 SHAPES = {
     "sp": ("sphere", ("center", "radius")),
@@ -21,14 +25,21 @@ SHAPES = {
 
 
 def number(text):
-    try:
-        return int(text)
-    except ValueError:
-        return float(text)
+    if not NUMBER.match(text):
+        raise ValueError("invalid number: " + text)
+    return float(text) if re.search("[.eE]", text) else int(text)
 
 
 def vector(text):
-    return [number(part) for part in text.split(",")]
+    parts = text.split(",")
+    if len(parts) != 3:
+        raise ValueError("three comma separated numbers expected: " + text)
+    return [number(part) for part in parts]
+
+
+def expect(values, least, most):
+    if not least <= len(values) <= most:
+        raise ValueError("missing values" if len(values) < least else "unexpected extra values")
 
 
 def colour(text):
@@ -38,41 +49,53 @@ def colour(text):
     return rgb
 
 
+def read_item(kind, values, scene, lights, objects, materials):
+    if kind == "A":
+        expect(values, 2, 2)
+        scene["ambient"] = {"ratio": number(values[0]), "color": colour(values[1])}
+    elif kind == "C":  # the last camera of an .rt file is the one used
+        expect(values, 3, 3)
+        scene["cameras"] = [{"position": vector(values[0]), "direction": vector(values[1]),
+                             "fov": number(values[2])}]
+    elif kind == "l":
+        expect(values, 2, 3)
+        light = {"position": vector(values[0]), "intensity": number(values[1])}
+        if len(values) > 2:
+            light["color"] = colour(values[2])
+        lights.append(light)
+    elif kind in SHAPES:
+        name, fields = SHAPES[kind]
+        expect(values, len(fields) + 1, len(fields) + 1 + len(MATERIAL))
+        item = {"type": name}
+        for field, text in zip(fields, values):
+            if field == "v":
+                item.setdefault("vertices", []).append(vector(text))
+            elif field in ("radius", "height"):
+                item[field] = number(text)
+            else:
+                item[field] = vector(text)
+        rest = values[len(fields):]
+        material = {"color": colour(rest[0])}
+        material.update(zip(MATERIAL, map(number, rest[1:])))
+        key = json.dumps(material)
+        item["material"] = materials.setdefault(key, "m%d" % (len(materials) + 1))
+        objects.append(item)
+    else:
+        raise ValueError("unknown item: " + kind)
+
+
 def convert(lines):
     scene = {}
     materials = {}  # JSON text of the material -> name
     lights, objects = [], []
-    for line in lines:
-        words = line.split()
+    for index, line in enumerate(lines, 1):
+        words = re.sub(r"\s*,\s*", ",", line).split()
         if not words or words[0].startswith("#"):
             continue
-        kind, values = words[0], words[1:]
-        if kind == "A":
-            scene["ambient"] = {"ratio": number(values[0]), "color": colour(values[1])}
-        elif kind == "C":  # the last camera of an .rt file is the one used
-            scene["cameras"] = [{"position": vector(values[0]), "direction": vector(values[1]),
-                                 "fov": number(values[2])}]
-        elif kind == "l":
-            light = {"position": vector(values[0]), "intensity": number(values[1])}
-            if len(values) > 2:
-                light["color"] = colour(values[2])
-            lights.append(light)
-        elif kind in SHAPES:
-            name, fields = SHAPES[kind]
-            item = {"type": name}
-            for field, text in zip(fields, values):
-                if field == "v":
-                    item.setdefault("vertices", []).append(vector(text))
-                else:
-                    item[field] = vector(text) if "," in text else number(text)
-            rest = values[len(fields):]
-            material = {"color": colour(rest[0])}
-            material.update(zip(MATERIAL, map(number, rest[1:])))
-            key = json.dumps(material)
-            item["material"] = materials.setdefault(key, "m%d" % (len(materials) + 1))
-            objects.append(item)
-        else:
-            raise ValueError("unknown item: " + kind)
+        try:
+            read_item(words[0], words[1:], scene, lights, objects, materials)
+        except ValueError as error:
+            raise ValueError("line %d: %s" % (index, error))
     if lights:
         scene["lights"] = lights
     if materials:
@@ -101,8 +124,11 @@ def main(paths):
     if not paths:
         sys.exit(__doc__)
     for path in paths:
-        with open(path) as f:
-            scene = convert(f.read().splitlines())
+        try:
+            with open(path) as f:
+                scene = convert(f.read().splitlines())
+        except (OSError, ValueError) as error:
+            sys.exit("%s: %s" % (path, error))
         target = (path[:-3] if path.endswith(".rt") else path) + ".json"
         with open(target, "w", newline="\n") as f:
             f.write(dump(scene))

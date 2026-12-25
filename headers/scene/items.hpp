@@ -4,9 +4,8 @@
 # include "miniRT.hpp"
 # include "Light.hpp"
 
-// Checks the values of an item and creates it. Every scene format goes through
-// these functions, so they all accept and reject the same scenes. They throw
-// std::runtime_error.
+// Checks the values of an item and creates it, or throws std::runtime_error.
+// Scene readers build everything through these functions.
 
 void check_colour(const vec3f& rgb);
 void check_material(const Material& material);

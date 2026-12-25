@@ -1,4 +1,4 @@
-// The JSON format: same images as .rt, and strict about its contents
+// The JSON format: strict about its contents
 #include <cstdio>
 #include <fstream>
 #include <stdexcept>
@@ -47,20 +47,16 @@ static std::vector<vec3f> image(const std::string& path)
     return pixels;
 }
 
-TEST(converted_scenes_give_the_same_image)
+TEST(every_example_scene_loads)
 {
-    const char* const names[] = { "columns", "cones", "cube", "gallery", "mirrors", "orrery", "test" };
+    const char* const names[] = { "columns", "cones", "cube", "gallery", "mirrors", "orrery",
+        "test", "showcase", "edge/no_ambient", "edge/no_camera" };
 
     for (std::size_t n = 0; n < sizeof(names) / sizeof(*names); ++n)
     {
-        const std::string base = std::string("scenes/") + names[n];
-        std::vector<vec3f> rt = image(base + ".rt");
-        std::vector<vec3f> json = image(base + ".json");
-        int differences = 0;
-        for (std::size_t i = 0; i < rt.size(); ++i)
-            if ((rt[i] - json[i]).lengthSquared() != 0)
-                ++differences;
-        CHECK(differences == 0);
+        Scenario scenario(scenario_args(8, 8));
+        update_scenario_from_file(scenario, std::string("scenes/") + names[n] + ".json");
+        CHECK(!scenario.getHittables().empty());
     }
 }
 
@@ -128,4 +124,38 @@ TEST(invalid_json_scenes_are_rejected_with_their_place)
     CHECK(contains(load_error("{\"objects\": [{\"type\": \"sphere\", \"material\": \"none\"}]}"), "unknown material"));
     CHECK(contains(load_error("{\"libraries\": [\"/missing.json\"]}"), "libraries[0]"));
     CHECK(contains(load_error(std::string(100000, '[')), "Too many nested"));
+}
+
+TEST(values_must_make_sense)
+{
+    const std::string red = "\"material\": {\"color\": \"red\"}";
+    const std::string bad[] = {
+        "{\"ambient\": {\"ratio\": -1, \"color\": \"white\"}}",
+        "{\"lights\": [{\"position\": [0,5,0], \"intensity\": -1}]}",
+        "{\"cameras\": [{\"position\": [0,0,0], \"direction\": [0,0,0], \"fov\": 60}]}",
+        "{\"cameras\": [{\"position\": [0,0,0], \"direction\": [0,0,1], \"fov\": 0}]}",
+        "{\"cameras\": [{\"position\": [0,0,0], \"direction\": [0,0,1], \"fov\": 200}]}",
+        "{\"objects\": [{\"type\": \"cylinder\", \"base\": [0,0,0], \"axis\": [0,0,0], \"radius\": 1, \"height\": 1, " + red + "}]}",
+        "{\"objects\": [{\"type\": \"cone\", \"base\": [0,0,0], \"axis\": [0,1,0], \"radius\": 1, \"height\": 0, " + red + "}]}",
+        "{\"objects\": [{\"type\": \"plane\", \"point\": [0,0,0], \"normal\": [0,0,0], " + red + "}]}",
+        "{\"objects\": [{\"type\": \"triangle\", \"vertices\": [[0,0,0],[1,0,0],[2,0,0]], " + red + "}]}",
+    };
+
+    for (std::size_t i = 0; i < sizeof(bad) / sizeof(*bad); ++i)
+        CHECK(load_error(bad[i]) != "");
+}
+
+TEST(other_formats_are_refused_with_a_hint)
+{
+    Scenario scenario(scenario_args(8, 8));
+    std::string message;
+    try
+    {
+        update_scenario_from_file(scenario, "scenes/legacy/cube.rt");
+    }
+    catch (const std::exception& e)
+    {
+        message = e.what();
+    }
+    CHECK(contains(message, "rt2json.py"));
 }
