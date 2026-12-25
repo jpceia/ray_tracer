@@ -67,6 +67,14 @@ inline bool parses(const std::string& line)
     return true;
 }
 
+inline Scenario* make_scene(const char* const* lines, std::size_t count, ScenarioArgs args)
+{
+    Scenario* scenario = new Scenario(args);
+    for (std::size_t i = 0; i < count; ++i)
+        parse_data_item_from_line(*scenario, lines[i]);
+    return scenario;
+}
+
 inline std::string temp_path(const char* name)
 {
     std::ostringstream path;

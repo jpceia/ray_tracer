@@ -32,6 +32,16 @@ def odd_width_gives_a_padded_bmp(tmp):
     assert struct.unpack_from("<I", data, 2)[0] == len(data)
 
 
+@test
+def invalid_sizes_are_rejected(tmp):
+    out = os.path.join(tmp, "o.bmp")
+    for size in (("65536", "65536"), ("1080abc", "720"), ("-5", "720"), ("7", "7")):
+        result = run(CUBE, out, *size)
+        assert result.returncode == 1, (size, result.returncode)
+        assert b"between" in result.stderr, (size, result.stderr)
+
+
+
 def main():
     failed = 0
     for function in TESTS:

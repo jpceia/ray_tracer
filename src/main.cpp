@@ -15,6 +15,21 @@
 #include <cstdlib>
 #include <stdexcept>
 
+// Keeps width * height and the pixel buffers well inside the range of an int
+static const long MIN_SIZE = 8;
+static const long MAX_SIZE = 16384;
+
+static bool	parse_size(const char* text, int& size)
+{
+	char*	end;
+	long	value = std::strtol(text, &end, 10);
+
+	if (end == text || *end != '\0' || value < MIN_SIZE || value > MAX_SIZE)
+		return (false);
+	size = static_cast<int>(value);
+	return (true);
+}
+
 int	main(int argc, char **argv)
 {
 	ScenarioArgs	args;
@@ -24,11 +39,12 @@ int	main(int argc, char **argv)
 		std::cerr << "Usage: ./ray_tracer <input_file> <output_file> [width height]" << std::endl;
 		return (EXIT_FAILURE);
 	}
-	args.width = (argc == 5) ? std::atoi(argv[3]) : 1080;
-	args.height = (argc == 5) ? std::atoi(argv[4]) : 720;
-	if (args.width < 8 || args.height < 8)
+	args.width = 1080;
+	args.height = 720;
+	if (argc == 5 && (!parse_size(argv[3], args.width) || !parse_size(argv[4], args.height)))
 	{
-		std::cerr << "Width and height must be at least 8" << std::endl;
+		std::cerr << "Width and height must be integers between "
+			<< MIN_SIZE << " and " << MAX_SIZE << std::endl;
 		return (EXIT_FAILURE);
 	}
 	args.n_reflections = 3;
