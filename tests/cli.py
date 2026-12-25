@@ -12,6 +12,14 @@ BINARY = os.path.abspath(sys.argv[1])
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CUBE = os.path.join(ROOT, "scenes", "cube.rt")
 TESTS = []
+# sanitizers reserve huge amounts of memory and slow everything down
+SANITIZED = bool(os.environ.get("SANITIZE"))
+
+
+def not_sanitized(function):
+    if not SANITIZED:
+        TESTS.append(function)
+    return function
 
 
 def test(function):
@@ -51,7 +59,7 @@ def full_disk_is_reported(tmp):
 
 
 
-@test
+@not_sanitized
 def bad_output_path_fails_before_rendering(tmp):
     start = time.time()
     result = run(CUBE, os.path.join(tmp, "no_such_dir", "o.bmp"), "8000", "8000")
@@ -60,7 +68,7 @@ def bad_output_path_fails_before_rendering(tmp):
 
 
 
-@test
+@not_sanitized
 def renders_when_threads_cannot_be_created(tmp):
     def limit():
         # each thread asks for a 1 GB stack but only 600 MB may be mapped
