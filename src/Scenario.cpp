@@ -322,10 +322,9 @@ vec3f    Scenario::_hit_color(const HitRecord& rec, int n_reflections,
         if (blocked)
             shadows |= 1u << (light % 32);
     }
-    if (path && level < PathSignature::LEVELS)
+    if (path)
     {
-        path->object[level] = rec.hittable;
-        path->shadows[level] = shadows;
+        path->add(level, rec.hittable, shadows);
         path->rough = path->rough || mat.wrinkle > 1e-5;
     }
     color_shadow = rt::elementwise_product(mat.color, color_shadow);

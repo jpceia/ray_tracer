@@ -21,8 +21,8 @@ for h = 8, 4, 2:
 ```
 
 Points agree if their rays met the same shapes, with the same lights blocked, in
-the direct hit and in up to three reflections (`PathSignature`), and have similar
-colours. Rough surfaces are always traced. Shapes that look small on the screen,
+the direct hit and in every reflection (kept as a hash, `PathSignature`), and
+have similar colours. Rough surfaces are always traced. Shapes that look small on the screen,
 found by projecting their bounding boxes, are always traced where they appear.
 
 Known limits: a tiny detail seen only in a mirror or as a shadow can still fall
