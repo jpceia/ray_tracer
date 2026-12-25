@@ -43,7 +43,7 @@ Scenario::Scenario(const ScenarioArgs& args) :
     _width(args.width),
     _height(args.height),
     _antialias(args.n_antialias),
-    _reflections(args.n_antialias),
+    _reflections(args.n_reflections),
     _buf(new vec3f[args.width * args.height]),
     _rng(Range(1e-3, 1e10))
 {
