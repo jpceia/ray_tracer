@@ -14,7 +14,7 @@
 #include "miniRT.hpp"
 #include "gradient.hpp"
 #include "task/WorkManager.hpp"
-#include "task/DrawPixelTask.hpp"
+#include "task/DrawRowTask.hpp"
 #include <vector>
 
 float convert_scale(float x, float view_size, float screen_size)
@@ -146,9 +146,11 @@ void Scenario::draw(const std::string& fname)
     float epsilon = 1e-4;
 
     // Draw thumbnail ( skipping N pixels for each step )
+    std::vector<int> columns;
+    for (int j = 0; j < _width; j += N)
+        columns.push_back(j);
     for (int i = 0; i < _height; i += N)
-        for (int j = 0; j < _width; j += N)
-            manager.push_task(new DrawPixelTask(*this, i, j, 1));
+        manager.push_task(new DrawRowTask(*this, i, columns, 1));
     manager.push_task(NULL);
     manager.init();
     manager.wait();
@@ -157,6 +159,7 @@ void Scenario::draw(const std::string& fname)
     // Draw full image
     for (int i = 0; i < _height; ++i)
     {
+        columns.clear();
         for (int j = 0; j < _width; ++j)
         {
             int i0 = (i / N) * N;
@@ -174,7 +177,7 @@ void Scenario::draw(const std::string& fname)
             grad += (c2 - c3).lengthSquared() * (j - j0) * (j - j1);
             grad /= (N * N);
             if (grad > epsilon) // recalculate
-                manager.push_task(new DrawPixelTask(*this, i, j, 1));
+                columns.push_back(j);
             else // interpolate
             {
                 vec3f color;
@@ -186,6 +189,8 @@ void Scenario::draw(const std::string& fname)
                 this->setPixel(i, j, color);
             }
         }
+        if (!columns.empty())
+            manager.push_task(new DrawRowTask(*this, i, columns, 1));
     }
 
     manager.push_task(NULL);
@@ -205,9 +210,14 @@ void Scenario::draw(const std::string& fname)
     
     // Draw anti-aliased image
     for (int i = 0; i < _height; ++i)
+    {
+        columns.clear();
         for (int j = 0; j < _width; ++j)
             if (grad[i * _width + j] > epsilon)
-                manager.push_task(new DrawPixelTask(*this, i, j, _antialias));
+                columns.push_back(j);
+        if (!columns.empty())
+            manager.push_task(new DrawRowTask(*this, i, columns, _antialias));
+    }
     manager.push_task(NULL);
     manager.init();
     manager.wait();
