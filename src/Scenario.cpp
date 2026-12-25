@@ -16,6 +16,8 @@
 #include "accel/create_accelerator.hpp"
 #include "task/WorkManager.hpp"
 #include "task/DrawRowTask.hpp"
+#include "task/SurfaceTasks.hpp"
+#include "texture/ImageTexture.hpp"
 #include <vector>
 #include <fstream>
 #include <stdexcept>
@@ -71,6 +73,8 @@ Scenario::~Scenario()
         it != _hittables.end(); ++it)
         delete *it;
     delete _accelerator;
+    for (std::map<std::string, Texture*>::iterator it = _textures.begin(); it != _textures.end(); ++it)
+        delete it->second;
     delete[] _buf;
 }
 
@@ -176,6 +180,17 @@ void Scenario::setAccelerator(Accelerator* accelerator)
     _prepared = false;
 }
 
+const Texture* Scenario::loadTexture(const std::string& file)
+{
+    std::map<std::string, Texture*>::const_iterator it = _textures.find(file);
+
+    if (it != _textures.end())
+        return it->second;
+    Texture* texture = new ImageTexture(file);
+    _textures[file] = texture;
+    return texture;
+}
+
 void Scenario::prepare()
 {
     if (_prepared) // the shapes did not change: keep what was built
@@ -189,9 +204,34 @@ void Scenario::setPixel(int i, int j, const vec3f& color)
     _buf[i * _width + j] = color;
 }
 
-inline const vec3f& Scenario::getPixel(int i, int j) const
+const vec3f& Scenario::getPixel(int i, int j) const
 {
     return _buf[i * _width + j];
+}
+
+// true if any corner of a block shows a texture, directly or in a mirror
+static bool uses_texture(const SurfaceSample* const* corner)
+{
+    for (int k = 0; k < 4; ++k)
+        if (corner[k]->textured_reflection
+                || (corner[k]->object && corner[k]->object->getMaterial().texture))
+            return true;
+    return false;
+}
+
+// true if the pixels between the corners can be shaded from their light
+static bool similar_surfaces(const SurfaceSample* const* corner, float tolerance)
+{
+    const AHittable* object = corner[0]->object;
+
+    if (object == NULL || object->getMaterial().wrinkle > 1e-5)
+        return false;
+    for (int k = 0; k < 4; ++k)
+        if (corner[k]->object != object || corner[k]->textured_reflection
+                || (corner[k]->light - corner[0]->light).lengthSquared() > tolerance
+                || (corner[k]->reflection - corner[0]->reflection).lengthSquared() > tolerance)
+            return false;
+    return true;
 }
 
 void Scenario::draw(const std::string& fname)
@@ -226,8 +266,15 @@ void Scenario::_render(const std::string& fname)
     std::vector<int> columns;
     for (int j = 0; j < _width; j += N)
         columns.push_back(j);
+    // with textures, also keep what each of these samples is made of
+    const bool textured = !_textures.empty();
+    const int grid_width = static_cast<int>(columns.size());
+    std::vector<SurfaceSample> surfaces(textured ? grid_width * ((_height - 1) / N + 1) : 0);
     for (int i = 0; i < _height; i += N)
-        manager.push_task(new DrawRowTask(*this, i, columns, 1));
+        if (textured)
+            manager.push_task(new TraceSurfaceTask(*this, i, columns, &surfaces[i / N * grid_width]));
+        else
+            manager.push_task(new DrawRowTask(*this, i, columns, 1));
     manager.push_task(NULL);
     manager.init();
     manager.wait();
@@ -237,6 +284,7 @@ void Scenario::_render(const std::string& fname)
     for (int i = 0; i < _height; ++i)
     {
         columns.clear();
+        std::vector<ShadeSurfaceTask::Pixel> shaded;
         for (int j = 0; j < _width; ++j)
         {
             int i0 = (i / N) * N;
@@ -258,6 +306,38 @@ void Scenario::_render(const std::string& fname)
                 std::max((c0 - c1).lengthSquared(), (c2 - c3).lengthSquared()),
                 std::max((c0 - c2).lengthSquared(), (c1 - c3).lengthSquared()));
             bool sampled = (i == i0 && j == j0);
+            if (textured && !sampled)
+            {
+                const SurfaceSample* corner[4] = {
+                    &surfaces[i0 / N * grid_width + j0 / N], &surfaces[i0 / N * grid_width + j2 / N],
+                    &surfaces[i2 / N * grid_width + j0 / N], &surfaces[i2 / N * grid_width + j2 / N]
+                };
+                if (uses_texture(corner))
+                {
+                    // interpolate the light, not the colour
+                    if (!similar_surfaces(corner, epsilon))
+                        columns.push_back(j);
+                    else
+                    {
+                        const float weight[4] = {
+                            static_cast<float>((i1 - i) * (j1 - j)) / (N * N),
+                            static_cast<float>((i1 - i) * (j - j0)) / (N * N),
+                            static_cast<float>((i - i0) * (j1 - j)) / (N * N),
+                            static_cast<float>((i - i0) * (j - j0)) / (N * N)
+                        };
+                        ShadeSurfaceTask::Pixel pixel;
+                        pixel.column = j;
+                        pixel.sample.object = corner[0]->object;
+                        for (int k = 0; k < 4; ++k)
+                        {
+                            pixel.sample.light += corner[k]->light * weight[k];
+                            pixel.sample.reflection += corner[k]->reflection * weight[k];
+                        }
+                        shaded.push_back(pixel);
+                    }
+                    continue;
+                }
+            }
             if (grad > epsilon && !sampled) // recalculate
                 columns.push_back(j);
             else // interpolate
@@ -273,6 +353,8 @@ void Scenario::_render(const std::string& fname)
         }
         if (!columns.empty())
             manager.push_task(new DrawRowTask(*this, i, columns, 1));
+        if (!shaded.empty())
+            manager.push_task(new ShadeSurfaceTask(*this, i, shaded));
     }
 
     manager.push_task(NULL);
@@ -309,7 +391,7 @@ void Scenario::_render(const std::string& fname)
         throw std::runtime_error("Could not write file: " + fname);
 }
 
-vec3f    Scenario::_raytrace_pixel_contribution(float a, float b) const
+Ray3f    Scenario::_primary_ray(float a, float b) const
 {
     float view_width = _camera.getViewWidth();
     float view_height = _height * view_width / _width;
@@ -322,8 +404,39 @@ vec3f    Scenario::_raytrace_pixel_contribution(float a, float b) const
     v[0] = e_x[0] * x + e_y[0] * y + e_z[0];
     v[1] = e_x[1] * x + e_y[1] * y + e_z[1];
     v[2] = e_x[2] * x + e_y[2] * y + e_z[2];
-    Ray3f ray(_camera.getPosition(), v);
-    return (_raytrace_single(ray, _reflections)); // last arg is reflection depth
+    return Ray3f(_camera.getPosition(), v);
+}
+
+vec3f    Scenario::_albedo(const AHittable& object, const vec3f& p) const
+{
+    const Material mat = object.getMaterial();
+
+    if (mat.texture == NULL)
+        return mat.color;
+    float u, v;
+    object.surface_uv(p, mat.texture_scale, u, v);
+    return rt::elementwise_product(mat.color, mat.texture->sample(u, v));
+}
+
+vec3f    Scenario::trace_surface(int i, int j, SurfaceSample& sample) const
+{
+    sample = SurfaceSample();
+    vec3f color = _raytrace_single(_primary_ray(j + 0.5f, i + 0.5f), _reflections, &sample, 0);
+    for (std::size_t c = 0; c < 3; ++c)
+        color[c] = clamp_unit(color[c]);
+    return color;
+}
+
+bool    Scenario::shade_surface(int i, int j, const SurfaceSample& sample, vec3f& color) const
+{
+    HitRecord rec;
+
+    if (!sample.object->hit(_primary_ray(j + 0.5f, i + 0.5f), _rng, rec))
+        return false;
+    color = rt::elementwise_product(_albedo(*sample.object, rec.p), sample.light) + sample.reflection;
+    for (std::size_t c = 0; c < 3; ++c)
+        color[c] = clamp_unit(color[c]);
+    return true;
 }
 
 vec3f    Scenario::raytrace_pixel(int i, int j, int antialias) const
@@ -342,7 +455,7 @@ vec3f    Scenario::raytrace_pixel(int i, int j, int antialias) const
         {
             b = (float)i + ((0.5 + l) / antialias);
             // clamp each sample: otherwise over-exposed areas keep jagged edges
-            vec3f sample = _raytrace_pixel_contribution(a, b);
+            vec3f sample = _raytrace_single(_primary_ray(a, b), _reflections, NULL, 0);
             for (std::size_t c = 0; c < 3; ++c)
                 color[c] += clamp_unit(sample[c]);
         }
@@ -379,24 +492,38 @@ vec3f    Scenario::_hit_light_contribution(const HitRecord &rec, const Light& li
     return (light.getColor() * light_intensity);
 }
 
-vec3f   Scenario::_reflection_contribution(const HitRecord& rec, int n_reflections) const
+vec3f   Scenario::_reflection_contribution(const HitRecord& rec, int n_reflections,
+    SurfaceSample* sample, int level) const
 {
     const Material& mat = rec.hittable->getMaterial();
     Ray3f ray(rec.p, rec.reflected);
-    vec3f color_shadow = _raytrace_single(ray, n_reflections - 1);
+    vec3f color_shadow = _raytrace_single(ray, n_reflections - 1, sample, level + 1);
     return (color_shadow * mat.mirror);
 }
 
-vec3f    Scenario::_hit_color(const HitRecord& rec, int n_reflections) const
+vec3f    Scenario::_hit_color(const HitRecord& rec, int n_reflections,
+    SurfaceSample* sample, int level) const
 {
     const Material& mat = rec.hittable->getMaterial();
-    vec3f color_shadow = _ambient_light.color * mat.ambient * _ambient_light.ratio;
+    vec3f light = _ambient_light.color * mat.ambient * _ambient_light.ratio;
     for (std::list<Light>::const_iterator it = _lights.begin(); it != _lights.end(); ++it)
-        color_shadow += _hit_light_contribution(rec, *it);
-    color_shadow = rt::elementwise_product(mat.color, color_shadow);
+        light += _hit_light_contribution(rec, *it);
+    vec3f color = rt::elementwise_product(_albedo(*rec.hittable, rec.p), light);
+    vec3f reflection;
     if (n_reflections > 0 && mat.mirror > 1e-3)
-        color_shadow += _reflection_contribution(rec, n_reflections);
-    return (color_shadow);
+    {
+        reflection = _reflection_contribution(rec, n_reflections, sample, level);
+        color += reflection;
+    }
+    if (sample && level == 0)
+    {
+        sample->object = rec.hittable;
+        sample->light = light;
+        sample->reflection = reflection;
+    }
+    else if (sample && mat.texture)
+        sample->textured_reflection = true;
+    return (color);
 }
 
 // Shadow rays only need to know if anything is in the way, not what is closest
@@ -424,11 +551,12 @@ bool    Scenario::_raytrace_hit(const Ray3f &ray, const Range& rng, HitRecord& r
     return (hit_anything);
 }
 
-vec3f    Scenario::_raytrace_single(const Ray3f& primary_ray, int n_reflections) const
+vec3f    Scenario::_raytrace_single(const Ray3f& primary_ray, int n_reflections,
+    SurfaceSample* sample, int level) const
 {
     HitRecord    rec;
 
     if (_raytrace_hit(primary_ray, _rng, rec))
-        return (_hit_color(rec, n_reflections));
+        return (_hit_color(rec, n_reflections, sample, level));
     return (_ambient_light.color);
 }

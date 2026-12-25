@@ -11,6 +11,7 @@
 /* ************************************************************************** */
 
 #include "hittable/Cone.hpp"
+#include "hittable/surface_uv.hpp"
 
 
 // the box of the circle at the base and of the apex
@@ -115,4 +116,9 @@ bool Cone::_hit_shape(const Ray3f& ray, const Range& t_rng, HitRecord& rec) cons
     rec.p = ray.getPointAt(rec.t);
     rec.normal = _get_normal(rec.p).normalize();;
     return true;
+}
+
+void Cone::surface_uv(const vec3f& p, float scale, float& u, float& v) const
+{
+    wrapped_uv(p, _base, _direction, _height, scale, u, v);
 }

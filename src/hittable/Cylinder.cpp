@@ -11,6 +11,7 @@
 /* ************************************************************************** */
 
 #include "hittable/Cylinder.hpp"
+#include "hittable/surface_uv.hpp"
 
 
 // the box of the two circles at the ends
@@ -113,4 +114,9 @@ bool Cylinder::_hit_shape(const Ray3f& ray, const Range& t_rng, HitRecord& rec) 
     rec.p = ray.getPointAt(rec.t);
     rec.normal = _get_normal(rec.p).normalize();;
     return true;
+}
+
+void Cylinder::surface_uv(const vec3f& p, float scale, float& u, float& v) const
+{
+    wrapped_uv(p, _base, _direction, _height, scale, u, v);
 }

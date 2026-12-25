@@ -18,7 +18,9 @@ Material::Material() :
     specular(0.0f),
     shininess(0.0f),
     mirror(0.0f),
-    wrinkle(0.0f)
+    wrinkle(0.0f),
+    texture(NULL),
+    texture_scale(1.0f)
 {
 }
 

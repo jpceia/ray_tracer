@@ -11,6 +11,7 @@
 /* ************************************************************************** */
 
 #include "hittable/Disk.hpp"
+#include "hittable/surface_uv.hpp"
 
 
 // a disk reaches r * sqrt(1 - n_i^2) from its center along the axis i
@@ -63,4 +64,9 @@ bool Disk::_hit_shape(const Ray3f& ray, const Range& t_rng, HitRecord& rec) cons
         return false;
     rec.p = ray.getPointAt(rec.t);
     return (_center - rec.p).lengthSquared() <= _radius_sq;
+}
+
+void Disk::surface_uv(const vec3f& p, float scale, float& u, float& v) const
+{
+    flat_uv(p, _center, _normal, scale, u, v);
 }

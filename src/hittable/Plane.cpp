@@ -11,6 +11,7 @@
 /* ************************************************************************** */
 
 #include "hittable/Plane.hpp"
+#include "hittable/surface_uv.hpp"
 #include "hittable/APlaneSurface.hpp"
 
 Plane::Plane(const PlaneArgs& args) :
@@ -30,4 +31,9 @@ Plane::Plane(const Plane& rhs) :
 bool Plane::hit(const Ray3f& ray, const Range& t_rng, HitRecord& rec) const
 {
     return hit_plane(ray, _base, _normal, t_rng, rec);
+}
+
+void Plane::surface_uv(const vec3f& p, float scale, float& u, float& v) const
+{
+    flat_uv(p, _base, _normal, scale, u, v);
 }

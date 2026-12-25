@@ -21,6 +21,7 @@
 //struct HitRecord;
 
 class AHittable;
+class Texture;
 struct BoundingBox;
 
 struct HitRecord
@@ -43,6 +44,8 @@ struct Material
 	float   shininess;
 	float	mirror;
 	float	wrinkle;
+    const Texture* texture; // multiplies the colour; owned by the scene, or NULL
+    float   texture_scale; // size of one image on the surface
 
     Material();
 };
@@ -66,6 +69,11 @@ public:
 
     // box around the shape, or NULL if the shape is infinite
     virtual const BoundingBox* bounds() const;
+
+    // position in the texture of a point of the surface, for images of the given
+    // size. Planes and disks measure it in world units, other shapes in
+    // fractions of the surface
+    virtual void surface_uv(const vec3f& p, float scale, float& u, float& v) const = 0;
 
     Material getMaterial() const;
 

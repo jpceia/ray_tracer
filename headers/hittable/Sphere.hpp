@@ -39,6 +39,7 @@ public:
     Sphere(const SphereArgs& args);
     Sphere(const Sphere& rhs);
     virtual ~Sphere() {}
+    void surface_uv(const vec3f& p, float scale, float& u, float& v) const;
 };
 
 #endif

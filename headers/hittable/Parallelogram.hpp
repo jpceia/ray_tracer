@@ -36,6 +36,7 @@ public:
     Parallelogram(const ParallelogramArgs& args);
     Parallelogram(const Parallelogram& rhs);
     virtual ~Parallelogram() {}
+    void surface_uv(const vec3f& p, float scale, float& u, float& v) const;
 };
 
 #endif

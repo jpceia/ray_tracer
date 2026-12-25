@@ -1,0 +1,23 @@
+{
+  "ambient": { "ratio": 0.8, "color": "#5a6480" },
+  "cameras": [ { "name": "front", "position": [0, 2.5, -12], "direction": [0, -0.14, 1], "fov": 60 } ],
+  "lights": [
+    { "position": [-7, 9, -9], "intensity": 0.65 },
+    { "position": [8, 6, -7], "intensity": 0.3, "color": "#ffe0c0" }
+  ],
+  "materials": {
+    "floor": { "texture": { "file": "textures/checker.png", "scale": 3 }, "mirror": 0.15 },
+    "wall": { "texture": { "file": "textures/brick.png", "scale": 4 } },
+    "world": { "texture": { "file": "textures/world.png" }, "specular": 0.3, "shininess": 40 },
+    "label": { "texture": { "file": "textures/label.png" }, "specular": 0.2, "shininess": 20 },
+    "poster": { "texture": { "file": "textures/label.png" } }
+  },
+  "objects": [
+    { "type": "plane", "point": [0, -1, 0], "normal": [0, 1, 0], "material": "floor" },
+    { "type": "plane", "point": [0, 0, 7], "normal": [0, 0, -1], "material": "wall" },
+    { "type": "sphere", "center": [0, 0.8, 0], "radius": 1.8, "material": "world" },
+    { "type": "cylinder", "base": [-3.8, -1, 0], "axis": [0, 1, 0], "radius": 1, "height": 1.6, "material": "label" },
+    { "type": "cone", "base": [3.8, -1, 0], "axis": [0, 1, 0], "radius": 1.1, "height": 2.6, "material": "wall" },
+    { "type": "parallelogram", "vertices": [[3, 2.6, 6.9], [-3, 2.6, 6.9], [3, 4.1, 6.9]], "material": "poster" }
+  ]
+}

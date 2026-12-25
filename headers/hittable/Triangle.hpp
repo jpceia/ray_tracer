@@ -36,6 +36,7 @@ public:
     Triangle(const TriangleArgs& args);
     Triangle(const Triangle& rhs);
     virtual ~Triangle() {}
+    void surface_uv(const vec3f& p, float scale, float& u, float& v) const;
 };
 
 #endif

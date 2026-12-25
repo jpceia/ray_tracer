@@ -14,9 +14,11 @@ private:
     typedef std::map<std::string, Material> Materials;
 
     // adds the named materials of an object, replacing those already known
+    // directory: where the images named by these materials are
     static void _read_materials(const picojson::value& value, const std::string& path,
-        Materials& materials);
-    static Material _read_material(const picojson::value& value, const std::string& path);
+        Materials& materials, Scenario& scenario, const std::string& directory);
+    static Material _read_material(const picojson::value& value, const std::string& path,
+        Scenario& scenario, const std::string& directory);
     static AHittable* _read_object(JsonObject& object, const Material& material);
     static void _read_scene(Scenario& scenario, const picojson::value& root,
         const std::string& directory);
