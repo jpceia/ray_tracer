@@ -1,0 +1,36 @@
+# Agent notes
+
+C++98 ray tracer: reads a `.rt` scene file and writes a BMP image.
+
+## Layout
+
+- `src/`, `headers/` - sources (`hittable/` geometry, `parser/` scene parsing, `task/` thread pool)
+- `scenes/` - example scenes shown in the README; `scenes/edge/` - parser edge cases
+- `examples/` - committed renders used by the README
+- `tools/snapshot.py` - build, render, time and compare every scene
+
+## Build and run
+
+Linux (on Windows use WSL) with `clang++` and `make`:
+
+```sh
+make
+./ray_tracer scenes/cube.rt cube.bmp
+```
+
+## Checking a change
+
+```sh
+python3 tools/snapshot.py <step-name> [--runs N]
+```
+
+Builds a temporary copy of the working tree, renders every scene into
+`snapshots/<step-name>/` (ignored by git), and reports timings and the number of
+pixels that differ from the previous step.
+
+## Rules
+
+- Code must compile with `-std=c++98 -Wall -Wextra -Werror -pedantic-errors`.
+- Code, comments and commit messages in English.
+- One commit per logical change.
+- Renders must be deterministic: no shared random state between threads.
