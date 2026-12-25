@@ -140,7 +140,6 @@ inline const vec3f& Scenario::getPixel(int i, int j) const
 
 void Scenario::draw(const std::string& fname)
 {
-    Mutex mutex;
     WorkManager manager(NUM_THREADS);
 
     int N = 2 * 2;
@@ -149,7 +148,7 @@ void Scenario::draw(const std::string& fname)
     // Draw thumbnail ( skipping N pixels for each step )
     for (int i = 0; i < _height; i += N)
         for (int j = 0; j < _width; j += N)
-            manager.push_task(new DrawPixelTask(*this, mutex, i, j, 1));
+            manager.push_task(new DrawPixelTask(*this, i, j, 1));
     manager.push_task(NULL);
     manager.init();
     manager.wait();
@@ -175,7 +174,7 @@ void Scenario::draw(const std::string& fname)
             grad += (c2 - c3).lengthSquared() * (j - j0) * (j - j1);
             grad /= (N * N);
             if (grad > epsilon) // recalculate
-                manager.push_task(new DrawPixelTask(*this, mutex, i, j, 1));
+                manager.push_task(new DrawPixelTask(*this, i, j, 1));
             else // interpolate
             {
                 vec3f color;
@@ -208,7 +207,7 @@ void Scenario::draw(const std::string& fname)
     for (int i = 0; i < _height; ++i)
         for (int j = 0; j < _width; ++j)
             if (grad[i * _width + j] > epsilon)
-                manager.push_task(new DrawPixelTask(*this, mutex, i, j, _antialias));
+                manager.push_task(new DrawPixelTask(*this, i, j, _antialias));
     manager.push_task(NULL);
     manager.init();
     manager.wait();

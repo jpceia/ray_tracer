@@ -14,19 +14,17 @@
 # define DRAWPIXELTASK_HPP
 
 # include "Scenario.hpp"
-# include "task/Mutex.hpp"
 # include "task/Task.hpp"
 
 class DrawPixelTask : public Task
 {
 public:
-    DrawPixelTask(Scenario& scenario, Mutex& mutex,
+    DrawPixelTask(Scenario& scenario,
         int i, int j, int antialias = 1);
     void run();
 
 public:
     Scenario& _scenario;
-    Mutex& _mutex;
     int _i;
     int _j;
     int _antialias;

@@ -12,20 +12,15 @@
 
 # include "task/DrawPixelTask.hpp"
 # include "Scenario.hpp"
-# include "task/Mutex.hpp"
-# include "task/LockGuard.hpp"
 # include "task/Task.hpp"
 
-DrawPixelTask::DrawPixelTask(Scenario& scenario, Mutex& mutex, int i, int j, int antialias) :
-        _scenario(scenario), _mutex(mutex), _i(i), _j(j), _antialias(antialias)
+DrawPixelTask::DrawPixelTask(Scenario& scenario, int i, int j, int antialias) :
+        _scenario(scenario), _i(i), _j(j), _antialias(antialias)
 {
 }
 
 void DrawPixelTask::run()
 {
-    vec3f color = _scenario.raytrace_pixel(_i, _j, _antialias);
-    {
-        LockGuard lock(_mutex);
-        _scenario.setPixel(_i, _j, color);
-    }
+    // every task owns a different pixel of the buffer: no lock needed
+    _scenario.setPixel(_i, _j, _scenario.raytrace_pixel(_i, _j, _antialias));
 }
