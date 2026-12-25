@@ -11,6 +11,7 @@
 /* ************************************************************************** */
 
 #include <fstream>
+#include <vector>
 #include "miniRT.hpp"
 
 // creates an BMP file with W x H dimensions, from a given array of pixels
@@ -42,7 +43,8 @@ void create_bmp(const std::string& fname, int width, int height, vec3f* pixels)
 	};
 
 	// fill in data
-	int size = width * height * 3;
+	int row_size = (width * 3 + 3) / 4 * 4; // rows are aligned to 4 bytes
+	int size = 54 + row_size * height;
 	header[2] = (unsigned char)(size);
 	header[3] = (unsigned char)(size >> 8);
 	header[4] = (unsigned char)(size >> 16);
@@ -60,14 +62,17 @@ void create_bmp(const std::string& fname, int width, int height, vec3f* pixels)
 	file.write((char*)header, 54);
 
 	// write pixels
-	unsigned char data[3];
-	for (int i = 0; i < width * height; i++)
+	std::vector<unsigned char> row(row_size, 0);
+	for (int i = 0; i < height; i++)
 	{
-		vec3f pixel = pixels[i];
-		data[0] = 255 * std::min(pixel[2], 1.0f);
-		data[1] = 255 * std::min(pixel[1], 1.0f);
-		data[2] = 255 * std::min(pixel[0], 1.0f);
-		file.write((char*)data, 3);
+		for (int j = 0; j < width; j++)
+		{
+			const vec3f& pixel = pixels[i * width + j];
+			row[3 * j] = 255 * std::min(pixel[2], 1.0f);
+			row[3 * j + 1] = 255 * std::min(pixel[1], 1.0f);
+			row[3 * j + 2] = 255 * std::min(pixel[0], 1.0f);
+		}
+		file.write((char*)&row[0], row_size);
 	}
 
 	// close file
