@@ -45,9 +45,11 @@ bool Cone::_valid_hit(float t, float dot_base, float dot_direction) const
 
 vec3f Cone::_get_normal(const vec3f& p) const
 {
-    vec3f n = _base - p;
-    float alpha = rt::dot(n, _direction) * (_radius_height_sq - 1);
-    return n + _direction * alpha;
+    // gradient of |radial|^2 - (R/H)^2 * (H - h)^2
+    vec3f w = p - _base;
+    float h = rt::dot(w, _direction);
+    vec3f radial = w - _direction * h;
+    return radial + _direction * (_radius_height_sq * (_height - h));
 }
 
 /*
