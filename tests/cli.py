@@ -2,6 +2,7 @@
 """Command line tests: python3 tests/cli.py <ray_tracer binary>."""
 import os
 import resource
+import shutil
 import struct
 import subprocess
 import sys
@@ -119,6 +120,19 @@ def unknown_accelerators_are_rejected(tmp):
     result = run(CUBE, out, "--accel=octree")
     assert result.returncode == 1, result.returncode
     assert b"median|sah|linear" in result.stderr, result.stderr
+
+
+@test
+def the_converter_reproduces_the_committed_scenes(tmp):
+    scenes = os.path.dirname(CUBE)
+    converter = os.path.join(os.path.dirname(scenes), "tools", "rt2json.py")
+    for name in ("columns", "cones", "cube", "gallery", "mirrors", "orrery", "test"):
+        copy = os.path.join(tmp, name + ".rt")
+        shutil.copy(os.path.join(scenes, name + ".rt"), copy)
+        subprocess.check_call([sys.executable, converter, copy], stdout=subprocess.DEVNULL)
+        with open(os.path.join(tmp, name + ".json")) as made, \
+                open(os.path.join(scenes, name + ".json")) as committed:
+            assert made.read().split() == committed.read().split(), name
 
 
 def main():
