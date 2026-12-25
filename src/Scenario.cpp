@@ -147,6 +147,8 @@ void Scenario::setAccelerator(Accelerator* accelerator)
 
 void Scenario::prepare()
 {
+    if (_prepared) // the shapes did not change: keep what was built
+        return;
     _accelerator->build(_hittables);
     _prepared = true;
 }

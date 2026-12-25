@@ -115,3 +115,36 @@ TEST(tracing_an_unprepared_scene_is_an_error)
     }
     CHECK(thrown);
 }
+
+namespace
+{
+
+struct CountingAccelerator : public LinearAccelerator
+{
+    int& builds;
+
+    CountingAccelerator(int& builds) : builds(builds) {}
+
+    void build(const std::list<AHittable*>& hittables)
+    {
+        ++builds;
+        LinearAccelerator::build(hittables);
+    }
+};
+
+} // namespace
+
+TEST(the_accelerator_is_built_only_when_the_shapes_change)
+{
+    Scenario scenario(scenario_args(16, 12));
+    int builds = 0;
+
+    scenario.setAccelerator(new CountingAccelerator(builds));
+    parse_data_item_from_line(scenario, "sp 0,0,0 1 255,0,0");
+    scenario.prepare();
+    scenario.prepare();
+    CHECK(builds == 1);
+    parse_data_item_from_line(scenario, "sp 2,0,0 1 0,255,0");
+    scenario.prepare();
+    CHECK(builds == 2);
+}

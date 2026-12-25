@@ -91,7 +91,8 @@ public:
 
     // replaces the way hits are searched; the scene takes ownership
     void setAccelerator(Accelerator* accelerator);
-    // must be called after adding shapes and before tracing
+    // must be called after adding shapes and before tracing; only the first
+    // call after a change does any work
     void prepare();
     void draw(const std::string& fname);
 };
