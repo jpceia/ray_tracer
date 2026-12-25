@@ -272,7 +272,10 @@ vec3f    Scenario::raytrace_pixel(int i, int j, int antialias) const
         for (int l = 0; l < antialias; ++l)
         {
             b = (float)i + ((0.5 + l) / antialias);
-            color += _raytrace_pixel_contribution(a, b);
+            // clamp each sample: otherwise over-exposed areas keep jagged edges
+            vec3f sample = _raytrace_pixel_contribution(a, b);
+            for (std::size_t c = 0; c < 3; ++c)
+                color[c] += clamp_unit(sample[c]);
         }
     }
     color /= (antialias * antialias);
