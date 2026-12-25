@@ -5,6 +5,7 @@
 #include "test.hpp"
 #include "accel/BVHAccelerator.hpp"
 #include "accel/LinearAccelerator.hpp"
+#include "accel/SAHAccelerator.hpp"
 
 static float next(unsigned int& state, float min, float max)
 {
@@ -58,15 +59,21 @@ static std::vector<vec3f> trace(Scenario& scenario, Accelerator* accelerator, in
     return image;
 }
 
+static int count_differences(const std::vector<vec3f>& a, const std::vector<vec3f>& b)
+{
+    int count = 0;
+    for (std::size_t i = 0; i < a.size(); ++i)
+        if ((a[i] - b[i]).lengthSquared() != 0)
+            ++count;
+    return count;
+}
+
+// pixels where any of the hierarchies disagrees with the linear search
 static int differences(Scenario& scenario, int width, int height)
 {
     std::vector<vec3f> linear = trace(scenario, new LinearAccelerator(), width, height);
-    std::vector<vec3f> tree = trace(scenario, new BVHAccelerator(), width, height);
-    int count = 0;
-    for (std::size_t i = 0; i < linear.size(); ++i)
-        if ((tree[i] - linear[i]).lengthSquared() != 0)
-            ++count;
-    return count;
+    return count_differences(linear, trace(scenario, new BVHAccelerator(), width, height))
+        + count_differences(linear, trace(scenario, new SAHAccelerator(), width, height));
 }
 
 TEST(hierarchy_matches_the_linear_search)
@@ -147,4 +154,25 @@ TEST(the_accelerator_is_built_only_when_the_shapes_change)
     parse_data_item_from_line(scenario, "sp 2,0,0 1 0,255,0");
     scenario.prepare();
     CHECK(builds == 2);
+}
+
+// spheres ever further apart: each best cut separates only the last ones
+TEST(uneven_scenes_do_not_make_the_tree_too_deep)
+{
+    std::list<AHittable*> shapes;
+    float x = 1;
+    for (int i = 0; i < 300; ++i)
+    {
+        SphereArgs args;
+        args.center = vec(x, 0, 0);
+        args.radius = x * 0.01f;
+        shapes.push_back(new Sphere(args));
+        x *= 1.1f;
+    }
+    SAHAccelerator sah;
+    sah.build(shapes);
+    CHECK(sah.depth() > 8);
+    CHECK(sah.depth() < 63);
+    for (std::list<AHittable*>::iterator it = shapes.begin(); it != shapes.end(); ++it)
+        delete *it;
 }

@@ -8,8 +8,10 @@
 // Bounding volume hierarchy: a binary tree of boxes. Each node has a box around
 // all the shapes below it, so a ray that misses the box skips the whole branch.
 //
-// Build: the shapes of a node are split in two halves at the median of the axis
-// along which their centers spread the most, until at most LEAF_SIZE remain.
+// Build: the shapes of a node are split in two groups, again and again, until at
+// most LEAF_SIZE remain. _split chooses the groups; here they are the two halves
+// at the median of the axis along which the centers spread the most. A derived
+// class changes the shape of the tree by overriding it.
 // Infinite shapes have no box: they are kept apart and always tested.
 //
 // Layout: the nodes are stored in one array in depth first order, so the first
@@ -21,7 +23,7 @@ class BVHAccelerator : public Accelerator
 {
 private:
     static const std::size_t LEAF_SIZE = 2;
-    // splitting at the median halves each level: the depth stays far below this
+    // room for the pending nodes of a query: more than the depth of the tree
     static const int STACK_SIZE = 64;
 
     struct Node
@@ -33,22 +35,41 @@ private:
         int axis;  // inner node: axis that separates the children
     };
 
-    struct CenterLess; // orders items along an axis
-
     std::vector<Node> _nodes;
     std::vector<Item> _items;     // bounded shapes, grouped by leaf
+    int _depth;
     std::vector<Item> _unbounded; // infinite shapes
 
     // appends the node of the items [first, last) followed by its subtrees
-    void _build_node(std::size_t first, std::size_t last);
+    void _build_node(std::size_t first, std::size_t last, int depth);
+
+protected:
+    typedef std::vector<Item>::iterator Iterator;
+
+    // orders items by the center of their box along one axis
+    struct CenterLess
+    {
+        std::size_t axis;
+
+        CenterLess(std::size_t axis) : axis(axis) {}
+        bool operator()(const Item& a, const Item& b) const;
+    };
+
+    // Reorders [first, last) into two groups and returns where the second one
+    // starts, which must be strictly inside the range. Sets the axis along which
+    // the first group comes before the second.
+    virtual Iterator _split(Iterator first, Iterator last, int depth, std::size_t& axis) const;
 
 public:
-    BVHAccelerator() {}
+    BVHAccelerator() : _depth(0) {}
     virtual ~BVHAccelerator() {}
 
     void build(const std::list<AHittable*>& hittables);
     bool closest(const Ray3f& ray, const Range& rng, HitRecord& rec) const;
     bool occluded(const Ray3f& ray, const Range& rng, float max_dist) const;
+
+    // levels below the root
+    int depth() const { return _depth; }
 };
 
 #endif

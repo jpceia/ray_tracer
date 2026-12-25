@@ -1,28 +1,42 @@
 #include <algorithm>
 #include "accel/BVHAccelerator.hpp"
 
-// orders items by the center of their box along one axis
-struct BVHAccelerator::CenterLess
+bool BVHAccelerator::CenterLess::operator()(const Item& a, const Item& b) const
 {
-    std::size_t axis;
+    const BoundingBox* x = a.object->bounds();
+    const BoundingBox* y = b.object->bounds();
+    float u = x->min[axis] + x->max[axis];
+    float v = y->min[axis] + y->max[axis];
+    return u < v || (u == v && a.order < b.order);
+}
 
-    CenterLess(std::size_t axis) : axis(axis) {}
-
-    bool operator()(const Item& a, const Item& b) const
+BVHAccelerator::Iterator BVHAccelerator::_split(Iterator first, Iterator last,
+    int depth, std::size_t& axis) const
+{
+    (void)depth; // halving keeps the tree shallow
+    BoundingBox centers;
+    for (Iterator it = first; it != last; ++it)
     {
-        const BoundingBox* x = a.object->bounds();
-        const BoundingBox* y = b.object->bounds();
-        float u = x->min[axis] + x->max[axis];
-        float v = y->min[axis] + y->max[axis];
-        return u < v || (u == v && a.order < b.order);
+        const BoundingBox* box = it->object->bounds();
+        centers.extend((box->min + box->max) * 0.5f);
     }
-};
+    vec3f spread = centers.max - centers.min;
+    axis = 0;
+    if (spread[1] > spread[axis])
+        axis = 1;
+    if (spread[2] > spread[axis])
+        axis = 2;
+    Iterator middle = first + (last - first) / 2;
+    std::nth_element(first, middle, last, CenterLess(axis));
+    return middle;
+}
 
 void BVHAccelerator::build(const std::list<AHittable*>& hittables)
 {
     _nodes.clear();
     _items.clear();
     _unbounded.clear();
+    _depth = 0;
 
     int order = 0;
     for (std::list<AHittable*>::const_iterator it = hittables.begin(); it != hittables.end(); ++it)
@@ -36,20 +50,16 @@ void BVHAccelerator::build(const std::list<AHittable*>& hittables)
             _items.push_back(item);
     }
     if (!_items.empty())
-        _build_node(0, _items.size());
+        _build_node(0, _items.size(), 0);
 }
 
-void BVHAccelerator::_build_node(std::size_t first, std::size_t last)
+void BVHAccelerator::_build_node(std::size_t first, std::size_t last, int depth)
 {
     Node node;
-    BoundingBox centers;
 
     for (std::size_t i = first; i < last; ++i)
-    {
-        const BoundingBox* box = _items[i].object->bounds();
-        node.box.extend(*box);
-        centers.extend((box->min + box->max) * 0.5f);
-    }
+        node.box.extend(*_items[i].object->bounds());
+    _depth = std::max(_depth, depth);
     node.first = static_cast<int>(first);
     node.count = static_cast<int>(last - first);
     node.right = 0;
@@ -60,19 +70,13 @@ void BVHAccelerator::_build_node(std::size_t first, std::size_t last)
     if (last - first <= LEAF_SIZE)
         return;
 
-    vec3f spread = centers.max - centers.min;
     std::size_t axis = 0;
-    if (spread[1] > spread[axis])
-        axis = 1;
-    if (spread[2] > spread[axis])
-        axis = 2;
-    std::size_t middle = first + (last - first) / 2;
-    std::nth_element(_items.begin() + first, _items.begin() + middle,
-        _items.begin() + last, CenterLess(axis));
+    std::size_t middle = _split(_items.begin() + first, _items.begin() + last,
+        depth, axis) - _items.begin();
 
-    _build_node(first, middle);
+    _build_node(first, middle, depth + 1);
     int right = static_cast<int>(_nodes.size());
-    _build_node(middle, last);
+    _build_node(middle, last, depth + 1);
     _nodes[index].count = 0;
     _nodes[index].right = right;
     _nodes[index].axis = static_cast<int>(axis);

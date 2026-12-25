@@ -7,7 +7,8 @@ only sees the `Accelerator` interface.
 ```
 Accelerator              interface and the rules for choosing a hit
 |-- LinearAccelerator    tests every shape (reference for the tests)
-`-- BVHAccelerator       tree of bounding boxes (default)
+`-- BVHAccelerator       tree of bounding boxes, split at the median
+    `-- SAHAccelerator   same tree, split with the surface area heuristic
 
 BoundingBox              box and ray test, also used by BoundedHittable
 ```

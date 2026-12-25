@@ -31,6 +31,15 @@ struct BoundingBox
         extend(box.max);
     }
 
+    // area of the six faces; zero for an empty box
+    float area() const
+    {
+        vec3f d = max - min;
+        if (d[0] < 0 || d[1] < 0 || d[2] < 0)
+            return 0;
+        return 2 * (d[0] * d[1] + d[1] * d[2] + d[2] * d[0]);
+    }
+
     // Grows the box a little, so that rounding never discards a hit on its
     // border (flat shapes have boxes without thickness)
     void pad()
