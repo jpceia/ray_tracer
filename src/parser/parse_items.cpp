@@ -29,6 +29,8 @@ Camera parse_camera(std::stringstream &ss)
 {
 	CameraArgs args;
 	ss >> args.ref.position >> args.ref.forward >> args.fov;
+	if (ss.fail())
+		throw std::runtime_error("parse_camera: invalid line");
 	return Camera(args);
 }
 
@@ -36,6 +38,8 @@ Light parse_light(std::stringstream& ss)
 {
 	LightArgs args;
 	ss >> args.position >> args.intensity;
+	args.color = vec3f(1.0f); // white unless a colour is given
+	ss >> std::ws;
 	if (!ss.eof())
 		args.color = parse_rgb(ss);
 	return Light(args);

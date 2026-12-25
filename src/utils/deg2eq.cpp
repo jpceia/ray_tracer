@@ -11,6 +11,7 @@
 /* ************************************************************************** */
 
 #include <cmath>
+#include <algorithm>
 #include "Range.hpp"
 
 bool Range::contains(float x) const
@@ -39,5 +40,7 @@ bool deg2eq_solve(const Deg2eqParams& args, Range* rng)
     float sqrt_disc = std::sqrt(disc);
     rng->min = (-args.b - sqrt_disc) / (2 * args.a);
     rng->max = (-args.b + sqrt_disc) / (2 * args.a);
+    if (args.a < 0) // dividing by a negative number reverses the order
+        std::swap(rng->min, rng->max);
     return (true);
 }

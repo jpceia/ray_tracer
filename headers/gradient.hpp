@@ -38,7 +38,7 @@ void gradient_y(T* M, int width, int height, T* res)
     // bottom row
     int start = (height - 1) * width;
     for (int j = 0; j < width; ++j)
-        res[start] = M[start + j] - M[start - width + j];
+        res[start + j] = M[start + j] - M[start - width + j];
     // middle rows
     for (int k = width; k < start; k += width)
         for (int j = 0; j < width; ++j)
@@ -67,19 +67,19 @@ void smooth_x(T* M, int width, int height)
 template <typename T>
 void smooth_y(T* M, int width, int height)
 {
-    for (int i = 0; i < height; ++i) // for each column
+    for (int i = 0; i < width; ++i) // for each column
     {
-        T curr = M[i * height];
-        T next = M[(i + 1) * height];
-        M[i * height] = (0.5 * curr + 0.25 * next) / 0.75;
-        for (int j = 1; j < width - 1; ++j)
+        T curr = M[i];
+        T next = M[width + i];
+        M[i] = (0.5 * curr + 0.25 * next) / 0.75;
+        for (int j = 1; j < height - 1; ++j)
         {
             T prev = curr;
             curr = next;
-            next = M[j * width + i + 1];
+            next = M[(j + 1) * width + i];
             M[j * width + i] = 0.25 * prev + 0.5 * curr + 0.25 * next;
         }
-        M[i * width + width - 1] = (0.25 * curr + 0.5 * next) / 0.75;
+        M[(height - 1) * width + i] = (0.25 * curr + 0.5 * next) / 0.75;
     }
 }
 

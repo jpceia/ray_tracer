@@ -12,7 +12,12 @@
 
 #include "Camera.hpp"
 
-Camera::Camera() {}
+// default camera: at the origin, looking along +z with a 70 degrees field of view
+Camera::Camera() :
+    _fov(70.0f),
+    _view_width(2 * std::tan(M_PI * 70.0f / 360.0f))
+{
+}
 
 Camera::Camera(const CameraArgs& args) :
     _ref(args.ref),

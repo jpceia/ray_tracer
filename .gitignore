@@ -4,3 +4,9 @@
 *.zip
 *.tgz
 minilibx*/
+ray_tracer
+obj/
+
+# Local review notes and per-step render copies
+CODE_REVIEW.md
+snapshots/

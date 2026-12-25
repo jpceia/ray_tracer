@@ -14,8 +14,9 @@
 #include "miniRT.hpp"
 #include "gradient.hpp"
 #include "task/WorkManager.hpp"
-#include "task/DrawPixelTask.hpp"
+#include "task/DrawRowTask.hpp"
 #include <vector>
+#include <algorithm>
 
 float convert_scale(float x, float view_size, float screen_size)
 {
@@ -42,7 +43,7 @@ Scenario::Scenario(const ScenarioArgs& args) :
     _width(args.width),
     _height(args.height),
     _antialias(args.n_antialias),
-    _reflections(args.n_antialias),
+    _reflections(args.n_reflections),
     _buf(new vec3f[args.width * args.height]),
     _rng(Range(1e-3, 1e10))
 {
@@ -140,16 +141,17 @@ inline const vec3f& Scenario::getPixel(int i, int j) const
 
 void Scenario::draw(const std::string& fname)
 {
-    Mutex mutex;
     WorkManager manager(NUM_THREADS);
 
     int N = 2 * 2;
     float epsilon = 1e-4;
 
     // Draw thumbnail ( skipping N pixels for each step )
+    std::vector<int> columns;
+    for (int j = 0; j < _width; j += N)
+        columns.push_back(j);
     for (int i = 0; i < _height; i += N)
-        for (int j = 0; j < _width; j += N)
-            manager.push_task(new DrawPixelTask(*this, mutex, i, j, 1));
+        manager.push_task(new DrawRowTask(*this, i, columns, 1));
     manager.push_task(NULL);
     manager.init();
     manager.wait();
@@ -158,6 +160,7 @@ void Scenario::draw(const std::string& fname)
     // Draw full image
     for (int i = 0; i < _height; ++i)
     {
+        columns.clear();
         for (int j = 0; j < _width; ++j)
         {
             int i0 = (i / N) * N;
@@ -165,17 +168,22 @@ void Scenario::draw(const std::string& fname)
             int j0 = (j / N) * N;
             int j1 = j0 + N;
             
+            // the last blocks have no sample beyond them: reuse the last one
+            int i2 = std::min(i1, ((_height - 1) / N) * N);
+            int j2 = std::min(j1, ((_width - 1) / N) * N);
+
             vec3f c0 = this->getPixel(i0, j0);
-            vec3f c1 = this->getPixel(i0, j1);
-            vec3f c2 = this->getPixel(i1, j0);
-            vec3f c3 = this->getPixel(i1, j1);
+            vec3f c1 = this->getPixel(i0, j2);
+            vec3f c2 = this->getPixel(i2, j0);
+            vec3f c3 = this->getPixel(i2, j2);
             
-            float grad = 0;
-            grad += (c0 - c1).lengthSquared() * (i - i0) * (i - i0);
-            grad += (c2 - c3).lengthSquared() * (j - j0) * (j - j1);
-            grad /= (N * N);
-            if (grad > epsilon) // recalculate
-                manager.push_task(new DrawPixelTask(*this, mutex, i, j, 1));
+            // largest colour difference along the four edges of the block
+            float grad = std::max(
+                std::max((c0 - c1).lengthSquared(), (c2 - c3).lengthSquared()),
+                std::max((c0 - c2).lengthSquared(), (c1 - c3).lengthSquared()));
+            bool sampled = (i == i0 && j == j0);
+            if (grad > epsilon && !sampled) // recalculate
+                columns.push_back(j);
             else // interpolate
             {
                 vec3f color;
@@ -187,6 +195,8 @@ void Scenario::draw(const std::string& fname)
                 this->setPixel(i, j, color);
             }
         }
+        if (!columns.empty())
+            manager.push_task(new DrawRowTask(*this, i, columns, 1));
     }
 
     manager.push_task(NULL);
@@ -206,9 +216,14 @@ void Scenario::draw(const std::string& fname)
     
     // Draw anti-aliased image
     for (int i = 0; i < _height; ++i)
+    {
+        columns.clear();
         for (int j = 0; j < _width; ++j)
             if (grad[i * _width + j] > epsilon)
-                manager.push_task(new DrawPixelTask(*this, mutex, i, j, _antialias));
+                columns.push_back(j);
+        if (!columns.empty())
+            manager.push_task(new DrawRowTask(*this, i, columns, _antialias));
+    }
     manager.push_task(NULL);
     manager.init();
     manager.wait();
@@ -257,10 +272,8 @@ vec3f    Scenario::_hit_light_contribution(const HitRecord &rec, const Light& li
     const Material& mat = rec.hittable->getMaterial();
     Ray3f ray_to_light = Ray3f(rec.p, light.getPosition() - rec.p);
     float dist = (light.getPosition() - rec.p).length();
-    HitRecord hit_before_light;
-    if (_raytrace_hit(ray_to_light, _rng, hit_before_light))
-        if (hit_before_light.t < dist)
-            return (vec3f());
+    if (_is_occluded(ray_to_light, dist))
+        return (vec3f());
     // Diffuse intensity
     float diffuse_intensity = rt::dot(ray_to_light.getDirection(), rec.normal) * mat.diffusion;
     diffuse_intensity = std::max(diffuse_intensity, 0.0f);
@@ -298,6 +311,18 @@ vec3f    Scenario::_hit_color(const HitRecord& rec, int n_reflections) const
     return (color_shadow);
 }
 
+// Shadow rays only need to know if anything is in the way, not what is closest
+bool    Scenario::_is_occluded(const Ray3f &ray, float max_dist) const
+{
+    for (std::list<AHittable *>::const_iterator it = _hittables.begin(); it != _hittables.end(); ++it)
+    {
+        HitRecord hit_rec;
+        if ((*it)->hit(ray, _rng, hit_rec) && hit_rec.t < max_dist)
+            return (true);
+    }
+    return (false);
+}
+
 bool    Scenario::_raytrace_hit(const Ray3f &ray, const Range& rng, HitRecord& rec) const
 {
     bool hit_anything = false;
@@ -320,7 +345,7 @@ bool    Scenario::_raytrace_hit(const Ray3f &ray, const Range& rng, HitRecord& r
         const Material& mat = rec.hittable->getMaterial();
         if (mat.wrinkle > 1e-5)
         {
-            rec.normal = rec.normal + (vec3d_random() * mat.wrinkle);
+            rec.normal = rec.normal + (vec3d_noise(rec.p) * mat.wrinkle);
             rec.normal = rec.normal.normalize();
         }
         if (rt::dot(ray.getDirection(), rec.normal) > 0)

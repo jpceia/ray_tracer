@@ -1,7 +1,7 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   DrawPixelTask.hpp                                  :+:      :+:    :+:   */
+/*   DrawRowTask.hpp                                    :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: jpceia <joao.p.ceia@gmail.com>             +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
@@ -10,25 +10,25 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#ifndef DRAWPIXELTASK_HPP
-# define DRAWPIXELTASK_HPP
+#ifndef DRAWROWTASK_HPP
+# define DRAWROWTASK_HPP
 
+# include <vector>
 # include "Scenario.hpp"
-# include "task/Mutex.hpp"
 # include "task/Task.hpp"
 
-class DrawPixelTask : public Task
+// Raytraces a set of pixels of one row
+class DrawRowTask : public Task
 {
 public:
-    DrawPixelTask(Scenario& scenario, Mutex& mutex,
-        int i, int j, int antialias = 1);
+    DrawRowTask(Scenario& scenario, int i, const std::vector<int>& columns,
+        int antialias = 1);
     void run();
 
-public:
+private:
     Scenario& _scenario;
-    Mutex& _mutex;
     int _i;
-    int _j;
+    std::vector<int> _columns;
     int _antialias;
 };
 

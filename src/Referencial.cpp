@@ -16,21 +16,25 @@ Referencial::Referencial()
 {
     _forward[2] = 1.0f;
     _up[1] = 1.0f;
-    _right[0] = 1.0f;
+    _right[0] = -1.0f;
 }
 
 Referencial::Referencial(const ReferencialArgs& args)
 {
     _position = args.position;
     _forward = args.forward.normalize();
-    if (args.up.dot(_forward) != 0)
-        _up = args.up.normalize(); // temporary
-    else if (_forward[1] == 1.0)
-        _up[2] = 1.0f;
-    else
-        _up[1] = 1.0f;
-    _right = rt::cross(_forward, _up);
-    _up = rt::cross(_right, _forward); // ensure orthogonality
+    _up = args.up;
+    // no usable up vector: pick a world axis that is not parallel to forward
+    if (rt::cross(_forward, _up).lengthSquared() < 1e-6f)
+    {
+        _up = vec3f();
+        if (std::fabs(_forward[1]) > 0.999f)
+            _up[2] = 1.0f;
+        else
+            _up[1] = 1.0f;
+    }
+    _right = rt::cross(_forward, _up).normalize();
+    _up = rt::cross(_right, _forward).normalize(); // ensure orthogonality
 }
 
 Referencial& Referencial::operator=(const Referencial& rhs)

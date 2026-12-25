@@ -12,11 +12,6 @@
 
 #include "hittable/Parallelogram.hpp"
 
-static vec3f covector(const vec3f& v)
-{
-    return v / v.lengthSquared();
-}
-
 Parallelogram::Parallelogram(const ParallelogramArgs& args) :
     APlaneSurface(
         "Parallelogram",
@@ -26,8 +21,8 @@ Parallelogram::Parallelogram(const ParallelogramArgs& args) :
             args.vertex[1] - args.vertex[0],
             args.vertex[2] - args.vertex[0]
         ).normalize()),
-    _coedge1(covector(args.vertex[1] - args.vertex[0])),
-    _coedge2(covector(args.vertex[2] - args.vertex[0]))
+    _coedge1(coedge(args.vertex[1] - args.vertex[0], args.vertex[2] - args.vertex[0])),
+    _coedge2(coedge(args.vertex[2] - args.vertex[0], args.vertex[1] - args.vertex[0]))
 {
 }
 

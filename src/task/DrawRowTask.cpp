@@ -1,7 +1,7 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   DrawPixelTask.cpp                                  :+:      :+:    :+:   */
+/*   DrawRowTask.cpp                                    :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: jpceia <joao.p.ceia@gmail.com>             +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
@@ -10,22 +10,19 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-# include "task/DrawPixelTask.hpp"
-# include "Scenario.hpp"
-# include "task/Mutex.hpp"
-# include "task/LockGuard.hpp"
-# include "task/Task.hpp"
+#include "task/DrawRowTask.hpp"
 
-DrawPixelTask::DrawPixelTask(Scenario& scenario, Mutex& mutex, int i, int j, int antialias) :
-        _scenario(scenario), _mutex(mutex), _i(i), _j(j), _antialias(antialias)
+DrawRowTask::DrawRowTask(Scenario& scenario, int i, const std::vector<int>& columns, int antialias) :
+    _scenario(scenario), _i(i), _columns(columns), _antialias(antialias)
 {
 }
 
-void DrawPixelTask::run()
+void DrawRowTask::run()
 {
-    vec3f color = _scenario.raytrace_pixel(_i, _j, _antialias);
+    // every task owns different pixels of the buffer: no lock needed
+    for (std::size_t k = 0; k < _columns.size(); ++k)
     {
-        LockGuard lock(_mutex);
-        _scenario.setPixel(_i, _j, color);
+        int j = _columns[k];
+        _scenario.setPixel(_i, j, _scenario.raytrace_pixel(_i, j, _antialias));
     }
 }

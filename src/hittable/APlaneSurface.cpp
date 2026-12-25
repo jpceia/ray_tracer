@@ -12,6 +12,12 @@
 
 #include "hittable/APlaneSurface.hpp"
 
+vec3f coedge(const vec3f& edge, const vec3f& other)
+{
+    vec3f n = rt::cross(edge, other);
+    return rt::cross(other, n) / n.lengthSquared();
+}
+
 APlaneSurface::APlaneSurface(const APlaneSurface& rhs) :
     AHittable(rhs),
     _base(rhs._base),

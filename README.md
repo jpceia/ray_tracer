@@ -1,55 +1,53 @@
 # ray_tracer
 
-![alt text](https://github.com/jpceia/ray_tracer/blob/master/examples/cube.bmp?raw=true)
+Simple C++ ray tracer, built from scratch using only the C++98 standard library and pthreads.
 
-Simple c++ raytracer, built from scratch using only C++98 Standard Library.
+It reads a scene file (`.rt`) and writes a BMP image.
 
-Takes a config file (.rt) and generates a BMP image.
+![Hall of mirrors](examples/mirrors.png)
+
+## Build and run
+
+On Linux (or WSL), with `clang++` and `make`:
+
+```sh
+make
+./ray_tracer scenes/cube.rt cube.bmp              # 1080x720
+./ray_tracer scenes/cube.rt cube.bmp 4320 2880    # custom size
+```
 
 ## Examples
 
-### Cube
-(first image)
-```
-A 0.4 255,255,255
-C 0,0,-20 0,-0.05,1 70
-sp 0,-2,0 2.5 255,255,120 .2 .2 .5 50 .2 0.1
-sp 3,-4,-5 1 25,50,250 0 0 0 1 .5
-sp -3,-4,-5 0.5 120,255,220 .7
-cy 2,2,-2 0,.1,-1 1 4 10,255,20 1 2
-co -3,1.5,-2 0,1,-1 1.5 3 220,160,220 .7 .9 .5 50
-tr -4,-5,-8 0,-4.8,-8 -4,-4.8,-1 220,220,20 .3 .3 .5 50 .8
-l 4,4,-20 .6 255,255,255
-l -4,4,-10 .4 255,255,255
-pl 0,0,0 0,0,1 50,50,50 .5
-pl 0,5,0 0,1,0 250,50,50 .7
-pl 0,-5,0 0,1,0 250,50,50 .7
-pl -5,0,0 1,0,0 50,50,250 .9
-pl 5,0,0 1,0,0 50,50,250 .9
-```
+| [Cube](scenes/cube.rt) | [Columns](scenes/columns.rt) |
+|---|---|
+| ![Cube](examples/cube.png) | ![Columns](examples/columns.png) |
+| **[Cone garden](scenes/cones.rt)** | **[Hall of mirrors](scenes/mirrors.rt)** |
+| ![Cone garden](examples/cones.png) | ![Hall of mirrors](examples/mirrors.png) |
+| **[Orrery](scenes/orrery.rt)** | **[Gallery](scenes/gallery.rt)** |
+| ![Orrery](examples/orrery.png) | ![Gallery](examples/gallery.png) |
 
-### Columns
-![alt text](https://github.com/jpceia/ray_tracer/blob/master/examples/columns.bmp?raw=true)
-```
-A 0.2   255,255,255
-C 0,5,-20  0,0,1  70
-l -12,7,-10 0.5   255,255,255
-l 12,7,-10 0.5   255,255,255
-l 0,7,-10  0.5   255,255,255
-sp 0,1,-1  0.6   125,125,25
-cy -5,0,-2  0,1,0 1.4 10   140,140,140 1 1 0.9 30
-cy -5,0,10  0,1,0 1.4 10   140,140,140 1 1 0.9 30
-cy 5,0,-2  0,1,0 1.4  10   140,140,140 1 1 0.9 30
-cy 5,0,10  0,1,0 1.4 10   140,140,140  1 1 0.9 30
-sp -5,0,10  2.1   140,140,140  1 1 0.9 30
-sp 5,0,10  2.1   140,140,140  1 1 0.9 30
-sp -5,0,-2  2.1   140,140,140  1 1 0.9 30
-sp 5,0,-2  2.1   140,140,140  1 1 0.9 30
-sp -5,10,10 2.1   140,140,140  1 1 0.9 30
-sp 5,10,10  2.1   140,140,140  1 1 0.9 30
-sp -5,10,-2 2.1   140,140,140  1 1 0.9 30
-sp 5,10,-2  2.1   140,140,140  1 1 0.9 30
-pl 0,0,0  0,1,0  104,104,104 1 0.3 0 1 .1 0
-pl 0,0,16  0,0,-1  25,25,178 0 0.1 0 1 .9 0
-pl 0,10,0  0,-1,0  128,0,0   1 0.3 0 1 .1 0
-```
+## Scene format
+
+One item per line. Blank lines and lines starting with `#` are ignored.
+Vectors and colours are comma separated, without spaces; colours go from 0 to 255.
+
+| Item | Syntax |
+|---|---|
+| Ambient light (also the background colour) | `A ratio color` |
+| Camera | `C position forward fov` |
+| Point light (white by default) | `l position intensity [color]` |
+| Sphere | `sp center radius material` |
+| Plane | `pl point normal material` |
+| Cylinder (open) | `cy base axis radius height material` |
+| Cone (open) | `co base axis radius height material` |
+| Disk | `di center normal radius material` |
+| Triangle | `tr vertex1 vertex2 vertex3 material` |
+| Parallelogram | `pa corner adjacent1 adjacent2 material` |
+
+A `material` is `color [ambient diffusion specular shininess mirror wrinkle]`.
+The optional values default to `1 1 0 0 0 0` and can be omitted from the end.
+
+## Development
+
+`python3 tools/snapshot.py <name>` renders every scene, times it and counts the
+pixels that changed since the previous run. See [AGENTS.md](AGENTS.md).

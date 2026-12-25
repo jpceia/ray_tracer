@@ -23,6 +23,8 @@ struct AmbientLight
 {
     vec3f	color;
     float   ratio; //intensity;
+
+    AmbientLight() : color(), ratio(0) {}
 };
 
 struct ScenarioArgs
@@ -55,6 +57,7 @@ private:
     vec3f _hit_color(const HitRecord& rec, int n_reflections) const;
     vec3f _raytrace_single(const Ray3f& primary_ray, int n_reflections) const;
     vec3f _raytrace_pixel_contribution(float a, float b) const;
+    bool  _is_occluded(const Ray3f &ray, float max_dist) const;
     bool  _raytrace_hit(const Ray3f &ray, const Range& rng, HitRecord& rec) const;
 public:
     Scenario();
