@@ -121,6 +121,18 @@ def unknown_accelerators_are_rejected(tmp):
     assert b"median|sah|linear" in result.stderr, result.stderr
 
 
+@test
+def every_sampler_renders_and_unknown_ones_are_rejected(tmp):
+    out = os.path.join(tmp, "o.bmp")
+    for name in ("block", "adaptive", "full"):
+        result = run(CUBE, out, "161", "119", "--sampling=" + name)
+        assert result.returncode == 0, (name, result.stderr)
+        assert os.path.getsize(out) == 54 + 484 * 119, (name, os.path.getsize(out))
+    result = run(CUBE, out, "--sampling=random")
+    assert result.returncode == 1, result.returncode
+    assert b"block|adaptive|full" in result.stderr, result.stderr
+
+
 def main():
     failed = 0
     for function in TESTS:

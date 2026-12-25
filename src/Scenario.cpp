@@ -14,7 +14,7 @@
 #include "miniRT.hpp"
 #include "gradient.hpp"
 #include "accel/create_accelerator.hpp"
-#include "task/WorkManager.hpp"
+#include "sampling/create_sampler.hpp"
 #include "task/DrawRowTask.hpp"
 #include <vector>
 #include <fstream>
@@ -61,6 +61,7 @@ Scenario::Scenario(const ScenarioArgs& args) :
     _rng(Range(1e-3, 1e10))
 {
     _accelerator = create_accelerator(DEFAULT_ACCELERATOR);
+    _sampler = create_sampler(DEFAULT_SAMPLER);
     _prepared = false;
 }
 
@@ -71,6 +72,7 @@ Scenario::~Scenario()
         it != _hittables.end(); ++it)
         delete *it;
     delete _accelerator;
+    delete _sampler;
     delete[] _buf;
 }
 
@@ -145,6 +147,28 @@ void Scenario::setAccelerator(Accelerator* accelerator)
     _prepared = false;
 }
 
+void Scenario::setSampler(Sampler* sampler)
+{
+    delete _sampler;
+    _sampler = sampler;
+}
+
+const Camera& Scenario::getCamera() const
+{
+    return _camera;
+}
+
+vec3f Scenario::trace_sample(int i, int j, PathSignature& path) const
+{
+    if (!_prepared)
+        throw std::logic_error("Scenario::prepare() must be called before tracing");
+    path = PathSignature();
+    vec3f sample = _raytrace_pixel_contribution(j + 0.5f, i + 0.5f, &path);
+    for (std::size_t c = 0; c < 3; ++c)
+        sample[c] = clamp_unit(sample[c]);
+    return sample;
+}
+
 void Scenario::prepare()
 {
     if (_prepared) // the shapes did not change: keep what was built
@@ -158,7 +182,7 @@ void Scenario::setPixel(int i, int j, const vec3f& color)
     _buf[i * _width + j] = color;
 }
 
-inline const vec3f& Scenario::getPixel(int i, int j) const
+const vec3f& Scenario::getPixel(int i, int j) const
 {
     return _buf[i * _width + j];
 }
@@ -172,70 +196,10 @@ void Scenario::draw(const std::string& fname)
 
     prepare(); // before the threads start: they only read the accelerator
 
-    WorkManager manager(_threads);
-
-    int N = 2 * 2;
-    float epsilon = 1e-4;
-
-    // Draw thumbnail ( skipping N pixels for each step )
-    std::vector<int> columns;
-    for (int j = 0; j < _width; j += N)
-        columns.push_back(j);
-    for (int i = 0; i < _height; i += N)
-        manager.push_task(new DrawRowTask(*this, i, columns, 1));
-    manager.push_task(NULL);
-    manager.init();
-    manager.wait();
-    manager.reset();
-
-    // Draw full image
-    for (int i = 0; i < _height; ++i)
-    {
-        columns.clear();
-        for (int j = 0; j < _width; ++j)
-        {
-            int i0 = (i / N) * N;
-            int i1 = i0 + N;
-            int j0 = (j / N) * N;
-            int j1 = j0 + N;
-            
-            // the last blocks have no sample beyond them: reuse the last one
-            int i2 = std::min(i1, ((_height - 1) / N) * N);
-            int j2 = std::min(j1, ((_width - 1) / N) * N);
-
-            vec3f c0 = this->getPixel(i0, j0);
-            vec3f c1 = this->getPixel(i0, j2);
-            vec3f c2 = this->getPixel(i2, j0);
-            vec3f c3 = this->getPixel(i2, j2);
-            
-            // largest colour difference along the four edges of the block
-            float grad = std::max(
-                std::max((c0 - c1).lengthSquared(), (c2 - c3).lengthSquared()),
-                std::max((c0 - c2).lengthSquared(), (c1 - c3).lengthSquared()));
-            bool sampled = (i == i0 && j == j0);
-            if (grad > epsilon && !sampled) // recalculate
-                columns.push_back(j);
-            else // interpolate
-            {
-                vec3f color;
-                color += c0 * (i1 - i) * (j1 - j);
-                color += c1 * (i1 - i) * (j - j0);
-                color += c2 * (i - i0) * (j1 - j);
-                color += c3 * (i - i0) * (j - j0);
-                color /= (N * N);
-                this->setPixel(i, j, color);
-            }
-        }
-        if (!columns.empty())
-            manager.push_task(new DrawRowTask(*this, i, columns, 1));
-    }
-
-    manager.push_task(NULL);
-    manager.init();
-    manager.wait();
-    manager.reset();
+    _sampler->render(*this, _threads);
 
     // Compute image absolute gradient
+    float epsilon = 1e-4;
     std::vector<vec3f> grad_x(_width * _height);
     gradient_x(_buf, _width, _height, &grad_x[0]);
     std::vector<vec3f> grad_y(_width * _height);
@@ -243,9 +207,10 @@ void Scenario::draw(const std::string& fname)
     std::vector<float> grad(_width * _height);
     for (int i = 0; i < _width * _height; ++i)
         grad[i] = grad_x[i].lengthSquared() + grad_y[i].lengthSquared();
-    manager.reset();
-    
+
     // Draw anti-aliased image
+    std::vector<int> columns;
+    std::vector<Task*> tasks;
     for (int i = 0; i < _height; ++i)
     {
         columns.clear();
@@ -253,18 +218,16 @@ void Scenario::draw(const std::string& fname)
             if (grad[i * _width + j] > epsilon)
                 columns.push_back(j);
         if (!columns.empty())
-            manager.push_task(new DrawRowTask(*this, i, columns, _antialias));
+            tasks.push_back(new DrawRowTask(*this, i, columns, _antialias));
     }
-    manager.push_task(NULL);
-    manager.init();
-    manager.wait();
+    Sampler::run_tasks(tasks, _threads);
     write_bmp(file, _width, _height, _buf);
     file.close();
     if (file.fail())
         throw std::runtime_error("Could not write file: " + fname);
 }
 
-vec3f    Scenario::_raytrace_pixel_contribution(float a, float b) const
+vec3f    Scenario::_raytrace_pixel_contribution(float a, float b, PathSignature* path) const
 {
     float view_width = _camera.getViewWidth();
     float view_height = _height * view_width / _width;
@@ -278,7 +241,7 @@ vec3f    Scenario::_raytrace_pixel_contribution(float a, float b) const
     v[1] = e_x[1] * x + e_y[1] * y + e_z[1];
     v[2] = e_x[2] * x + e_y[2] * y + e_z[2];
     Ray3f ray(_camera.getPosition(), v);
-    return (_raytrace_single(ray, _reflections)); // last arg is reflection depth
+    return (_raytrace_single(ray, _reflections, path, 0));
 }
 
 vec3f    Scenario::raytrace_pixel(int i, int j, int antialias) const
@@ -297,7 +260,7 @@ vec3f    Scenario::raytrace_pixel(int i, int j, int antialias) const
         {
             b = (float)i + ((0.5 + l) / antialias);
             // clamp each sample: otherwise over-exposed areas keep jagged edges
-            vec3f sample = _raytrace_pixel_contribution(a, b);
+            vec3f sample = _raytrace_pixel_contribution(a, b, NULL);
             for (std::size_t c = 0; c < 3; ++c)
                 color[c] += clamp_unit(sample[c]);
         }
@@ -307,16 +270,18 @@ vec3f    Scenario::raytrace_pixel(int i, int j, int antialias) const
 }
 
 
-vec3f    Scenario::_hit_light_contribution(const HitRecord &rec, const Light& light) const
+vec3f    Scenario::_hit_light_contribution(const HitRecord &rec, const Light& light, bool& blocked) const
 {
     const Material& mat = rec.hittable->getMaterial();
     Ray3f ray_to_light = Ray3f(rec.p, light.getPosition() - rec.p);
     float dist = (light.getPosition() - rec.p).length();
+    blocked = true;
     // a light on the other side of the surface cannot reach the visible side
     if (rt::dot(ray_to_light.getDirection(), rec.geometric_normal) <= 0)
         return (vec3f());
     if (_is_occluded(ray_to_light, dist))
         return (vec3f());
+    blocked = false;
     // Diffuse intensity
     float diffuse_intensity = rt::dot(ray_to_light.getDirection(), rec.normal) * mat.diffusion;
     diffuse_intensity = std::max(diffuse_intensity, 0.0f);
@@ -334,23 +299,38 @@ vec3f    Scenario::_hit_light_contribution(const HitRecord &rec, const Light& li
     return (light.getColor() * light_intensity);
 }
 
-vec3f   Scenario::_reflection_contribution(const HitRecord& rec, int n_reflections) const
+vec3f   Scenario::_reflection_contribution(const HitRecord& rec, int n_reflections,
+    PathSignature* path, int level) const
 {
     const Material& mat = rec.hittable->getMaterial();
     Ray3f ray(rec.p, rec.reflected);
-    vec3f color_shadow = _raytrace_single(ray, n_reflections - 1);
+    vec3f color_shadow = _raytrace_single(ray, n_reflections - 1, path, level + 1);
     return (color_shadow * mat.mirror);
 }
 
-vec3f    Scenario::_hit_color(const HitRecord& rec, int n_reflections) const
+vec3f    Scenario::_hit_color(const HitRecord& rec, int n_reflections,
+    PathSignature* path, int level) const
 {
     const Material& mat = rec.hittable->getMaterial();
     vec3f color_shadow = _ambient_light.color * mat.ambient * _ambient_light.ratio;
-    for (std::list<Light>::const_iterator it = _lights.begin(); it != _lights.end(); ++it)
-        color_shadow += _hit_light_contribution(rec, *it);
+    unsigned int shadows = 0;
+    int light = 0;
+    for (std::list<Light>::const_iterator it = _lights.begin(); it != _lights.end(); ++it, ++light)
+    {
+        bool blocked;
+        color_shadow += _hit_light_contribution(rec, *it, blocked);
+        if (blocked)
+            shadows |= 1u << (light % 32);
+    }
+    if (path && level < PathSignature::LEVELS)
+    {
+        path->object[level] = rec.hittable;
+        path->shadows[level] = shadows;
+        path->rough = path->rough || mat.wrinkle > 1e-5;
+    }
     color_shadow = rt::elementwise_product(mat.color, color_shadow);
     if (n_reflections > 0 && mat.mirror > 1e-3)
-        color_shadow += _reflection_contribution(rec, n_reflections);
+        color_shadow += _reflection_contribution(rec, n_reflections, path, level);
     return (color_shadow);
 }
 
@@ -379,11 +359,12 @@ bool    Scenario::_raytrace_hit(const Ray3f &ray, const Range& rng, HitRecord& r
     return (hit_anything);
 }
 
-vec3f    Scenario::_raytrace_single(const Ray3f& primary_ray, int n_reflections) const
+vec3f    Scenario::_raytrace_single(const Ray3f& primary_ray, int n_reflections,
+    PathSignature* path, int level) const
 {
     HitRecord    rec;
 
     if (_raytrace_hit(primary_ray, _rng, rec))
-        return (_hit_color(rec, n_reflections));
+        return (_hit_color(rec, n_reflections, path, level));
     return (_ambient_light.color);
 }

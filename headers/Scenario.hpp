@@ -19,6 +19,8 @@
 # include "Light.hpp"
 # include "Camera.hpp"
 # include "accel/Accelerator.hpp"
+# include "sampling/PathSignature.hpp"
+# include "sampling/Sampler.hpp"
 
 struct AmbientLight
 {
@@ -51,17 +53,21 @@ private:
     std::list<AHittable*> _hittables;
     Accelerator* _accelerator;
     bool _prepared; // the accelerator matches the list of shapes
+    Sampler* _sampler;
     vec3f *_buf;
     Range _rng;
 
     Scenario(const Scenario& rhs);
     Scenario& operator=(const Scenario& rhs);
 
-    vec3f _hit_light_contribution(const HitRecord &rec, const Light& light) const;
-    vec3f _reflection_contribution(const HitRecord& rec, int n_reflections) const;
-    vec3f _hit_color(const HitRecord& rec, int n_reflections) const;
-    vec3f _raytrace_single(const Ray3f& primary_ray, int n_reflections) const;
-    vec3f _raytrace_pixel_contribution(float a, float b) const;
+    vec3f _hit_light_contribution(const HitRecord &rec, const Light& light, bool& blocked) const;
+    vec3f _reflection_contribution(const HitRecord& rec, int n_reflections,
+        PathSignature* path, int level) const;
+    vec3f _hit_color(const HitRecord& rec, int n_reflections,
+        PathSignature* path, int level) const;
+    vec3f _raytrace_single(const Ray3f& primary_ray, int n_reflections,
+        PathSignature* path, int level) const;
+    vec3f _raytrace_pixel_contribution(float a, float b, PathSignature* path) const;
     bool  _is_occluded(const Ray3f &ray, float max_dist) const;
     bool  _raytrace_hit(const Ray3f &ray, const Range& rng, HitRecord& rec) const;
 public:
@@ -70,12 +76,16 @@ public:
     ~Scenario();
 
     vec3f raytrace_pixel(int i, int j, int antialias = 1) const;
+    // one sample at the center of the pixel, which may lie outside the image,
+    // and what its ray met
+    vec3f trace_sample(int i, int j, PathSignature& path) const;
 
     // Getters
     int getWidth() const;
     int getHeight() const;
     const AmbientLight& getAmbientLight() const;
     vec3f getCameraPosition() const;
+    const Camera& getCamera() const;
     const std::list<AHittable*>& getHittables() const;
     const std::list<Light>& getLights() const;
     // get buffer
@@ -91,6 +101,8 @@ public:
 
     // replaces the way hits are searched; the scene takes ownership
     void setAccelerator(Accelerator* accelerator);
+    // replaces the way pixels are chosen; the scene takes ownership
+    void setSampler(Sampler* sampler);
     // must be called after adding shapes and before tracing; only the first
     // call after a change does any work
     void prepare();

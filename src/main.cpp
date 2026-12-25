@@ -17,6 +17,7 @@
 #include <memory>
 #include <string>
 #include "accel/create_accelerator.hpp"
+#include "sampling/create_sampler.hpp"
 #include "task/hardware_threads.hpp"
 #include <algorithm>
 #include <stdexcept>
@@ -27,6 +28,18 @@ static const long MAX_SIZE = 16384;
 
 static const long MAX_THREADS = 256;
 static const char ACCEL_OPTION[] = "--accel=";
+static const char SAMPLING_OPTION[] = "--sampling=";
+
+// true if the argument is this option, whose value is then stored
+static bool	parse_option(const char* argument, const char* option, std::string& value)
+{
+	std::size_t	length = std::strlen(option);
+
+	if (std::strncmp(argument, option, length) != 0)
+		return (false);
+	value = argument + length;
+	return (true);
+}
 
 // true if the text is a whole number inside [min, max]
 static bool	parse_int(const char* text, long min, long max, int& result)
@@ -44,14 +57,14 @@ int	main(int argc, char **argv)
 {
 	ScenarioArgs	args;
 
-	// take the option out, so that only the positional arguments remain
+	// take the options out, so that only the positional arguments remain
 	std::string	accel = DEFAULT_ACCELERATOR;
+	std::string	sampling = DEFAULT_SAMPLER;
 	int			count = 1;
 	for (int i = 1; i < argc; ++i)
 	{
-		if (std::strncmp(argv[i], ACCEL_OPTION, sizeof(ACCEL_OPTION) - 1) == 0)
-			accel = argv[i] + sizeof(ACCEL_OPTION) - 1;
-		else
+		if (!parse_option(argv[i], ACCEL_OPTION, accel)
+				&& !parse_option(argv[i], SAMPLING_OPTION, sampling))
 			argv[count++] = argv[i];
 	}
 	argc = count;
@@ -59,7 +72,8 @@ int	main(int argc, char **argv)
 	if (argc != 3 && argc != 5 && argc != 6)
 	{
 		std::cerr << "Usage: ./ray_tracer <input_file> <output_file> [width height [threads]]"
-			<< " [" << ACCEL_OPTION << ACCELERATOR_NAMES << "]" << std::endl;
+			<< " [" << ACCEL_OPTION << ACCELERATOR_NAMES << "]"
+			<< " [" << SAMPLING_OPTION << SAMPLER_NAMES << "]" << std::endl;
 		return (EXIT_FAILURE);
 	}
 	args.width = 1080;
@@ -83,12 +97,19 @@ int	main(int argc, char **argv)
 		std::cerr << "The accelerator must be one of " << ACCELERATOR_NAMES << std::endl;
 		return (EXIT_FAILURE);
 	}
+	std::auto_ptr<Sampler> sampler(create_sampler(sampling));
+	if (sampler.get() == NULL)
+	{
+		std::cerr << "The sampling must be one of " << SAMPLER_NAMES << std::endl;
+		return (EXIT_FAILURE);
+	}
 	args.n_reflections = 3;
 	args.n_antialias = 2;
 	try
 	{
 		Scenario scenario(args);
 		scenario.setAccelerator(accelerator.release());
+		scenario.setSampler(sampler.release());
 		update_scenario_from_file(scenario, argv[1]); // parse scenario
 		scenario.draw(argv[2]);
 	}
