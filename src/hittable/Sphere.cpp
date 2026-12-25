@@ -48,21 +48,22 @@ vec3f Sphere::_get_normal(const vec3f& p) const
 * a = <d,d> = 1 (direction in ray is an unit vector)
 * v = r0 - p0
 * h = <v, d>
-* t = (-b +- sqrt(b*b-4*a*c) / (2 * a)) = -h +- sqrt(disc)
-* disc = h * h - c
+* t = -h +- sqrt(disc)
+* disc = h * h - <v,v> + R^2 = R^2 - || v - h * d ||^2
 */
 bool Sphere::hit(const Ray3f& ray, const Range& t_rng, HitRecord& rec) const
 {
     vec3f v = ray.getOrigin() - _center;
 
-    Deg2eqParams params;
-    params.a = 1.0f;
-    params.b = 2.0f * rt::dot(v, ray.getDirection());
-    params.c = rt::dot(v, v) - _radius_sq;
-
-    Range rng;
-    if (!deg2eq_solve(params, &rng))
+    // Computing b*b - 4ac directly loses all precision for distant spheres,
+    // so use the distance from the center to the line of the ray instead
+    float h = rt::dot(v, ray.getDirection());
+    vec3f closest = v - ray.getDirection() * h;
+    float disc = _radius_sq - closest.lengthSquared();
+    if (disc < 0)
         return false;
+    float half_chord = std::sqrt(disc);
+    Range rng(-h - half_chord, -h + half_chord);
     if (rng.min > t_rng.max || rng.max < t_rng.min)
         return false;
     if (rng.min >= t_rng.min)

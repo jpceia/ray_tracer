@@ -21,6 +21,15 @@ make
 ## Checking a change
 
 ```sh
+make test                              # unit and command line tests
+make SANITIZE=address,undefined test   # memory errors and undefined behaviour
+make SANITIZE=thread test              # data races
+```
+
+Unit tests live in `tests/unit/` (harness in `tests/test.hpp`), command line
+tests in `tests/cli.py`. A bug fix comes with a test that fails without it.
+
+```sh
 python3 tools/snapshot.py <step-name> [--runs N]
 ```
 

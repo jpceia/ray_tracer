@@ -19,6 +19,7 @@ vec3f	parse_rgb(std::stringstream& ss)
 	vec3f	rgb;
 
 	ss >> rgb;
+	require(rgb[0] >= 0 && rgb[1] >= 0 && rgb[2] >= 0, "Negative colour");
 	rgb /= 255.0f;
 	return (rgb);
 }
@@ -35,13 +36,11 @@ Material parse_material(std::stringstream& ss)
 		&material.mirror, // reflection
 		&material.wrinkle
 	};
-	for (std::size_t i=0; i<6; ++i)
+	// the values are optional and can be omitted from the end
+	for (std::size_t i = 0; i < 6 && !at_line_end(ss); ++i)
 	{
-		if (ss.eof())
-			break;
-		if (ss.fail())
-			throw std::runtime_error("parse_material: invalid line");
-		ss >> *refs[i];
+		*refs[i] = read_float(ss);
+		require(*refs[i] >= 0, "Negative material value");
 	}
 	return material;
 }

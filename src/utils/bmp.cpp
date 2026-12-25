@@ -10,18 +10,26 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include <fstream>
+#include <ostream>
 #include <vector>
 #include "miniRT.hpp"
 
-// creates an BMP file with W x H dimensions, from a given array of pixels
-void create_bmp(const std::string& fname, int width, int height, vec3f* pixels)
+// limits a colour component to [0, 1]; NaN becomes 0
+float	clamp_unit(float x)
 {
-	// open file
-	std::ofstream file;
-	file.open(fname.c_str(), std::ios::out | std::ios::binary);
-	if (!file.is_open())
-		throw std::runtime_error("Could not open file: " + fname);
+	if (!(x > 0))
+		return (0);
+	return (x > 1 ? 1 : x);
+}
+
+unsigned char	to_byte(float x)
+{
+	return (static_cast<unsigned char>(255 * clamp_unit(x)));
+}
+
+// writes a W x H BMP image from a given array of pixels
+void write_bmp(std::ostream& file, int width, int height, const vec3f* pixels)
+{
 	// write header
 	unsigned char header[54] = {
 		'B', 'M', // magic
@@ -68,13 +76,10 @@ void create_bmp(const std::string& fname, int width, int height, vec3f* pixels)
 		for (int j = 0; j < width; j++)
 		{
 			const vec3f& pixel = pixels[i * width + j];
-			row[3 * j] = 255 * std::min(pixel[2], 1.0f);
-			row[3 * j + 1] = 255 * std::min(pixel[1], 1.0f);
-			row[3 * j + 2] = 255 * std::min(pixel[0], 1.0f);
+			row[3 * j] = to_byte(pixel[2]);
+			row[3 * j + 1] = to_byte(pixel[1]);
+			row[3 * j + 2] = to_byte(pixel[0]);
 		}
 		file.write((char*)&row[0], row_size);
 	}
-
-	// close file
-	file.close();
 }

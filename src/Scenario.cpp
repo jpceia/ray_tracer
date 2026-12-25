@@ -16,6 +16,8 @@
 #include "task/WorkManager.hpp"
 #include "task/DrawRowTask.hpp"
 #include <vector>
+#include <fstream>
+#include <stdexcept>
 #include <algorithm>
 
 float convert_scale(float x, float view_size, float screen_size)
@@ -23,6 +25,19 @@ float convert_scale(float x, float view_size, float screen_size)
     return (view_size * (x / screen_size - 0.5));
 }
 
+
+// Rough surfaces: tilts a normal that faces the incoming ray, falling back to the
+// original one if the ray would then hit the back side or be reflected inwards
+vec3f perturb_normal(const vec3f& direction, const vec3f& normal, const vec3f& offset)
+{
+    vec3f tilted = (normal + offset).normalize();
+    float incidence = rt::dot(direction, tilted);
+    vec3f reflected = direction - tilted * (2 * incidence);
+
+    if (incidence >= 0 || rt::dot(tilted, normal) <= 0 || rt::dot(reflected, normal) <= 0)
+        return normal;
+    return tilted;
+}
 
 Scenario::Scenario(const Scenario& rhs)
 {
@@ -35,15 +50,12 @@ Scenario& Scenario::operator=(const Scenario& rhs)
     return *this;
 }
 
-Scenario::Scenario()
-{
-}
-
 Scenario::Scenario(const ScenarioArgs& args) :
     _width(args.width),
     _height(args.height),
     _antialias(args.n_antialias),
     _reflections(args.n_reflections),
+    _threads(args.n_threads),
     _buf(new vec3f[args.width * args.height]),
     _rng(Range(1e-3, 1e10))
 {
@@ -70,16 +82,6 @@ int Scenario::getWidth() const
 int Scenario::getHeight() const
 {
     return _height;
-}
-
-int Scenario::getViewWidth() const
-{
-    return _camera.getViewWidth();
-}
-
-int Scenario::getViewHeight() const
-{
-    return _height * _camera.getViewWidth() / _height;
 }
 
 const AmbientLight& Scenario::getAmbientLight() const
@@ -141,7 +143,12 @@ inline const vec3f& Scenario::getPixel(int i, int j) const
 
 void Scenario::draw(const std::string& fname)
 {
-    WorkManager manager(NUM_THREADS);
+    // open the output first, so that a bad path fails before the rendering
+    std::ofstream file(fname.c_str(), std::ios::out | std::ios::binary);
+    if (!file.is_open())
+        throw std::runtime_error("Could not open file: " + fname);
+
+    WorkManager manager(_threads);
 
     int N = 2 * 2;
     float epsilon = 1e-4;
@@ -227,7 +234,10 @@ void Scenario::draw(const std::string& fname)
     manager.push_task(NULL);
     manager.init();
     manager.wait();
-    create_bmp(fname, _width,  _height, _buf);
+    write_bmp(file, _width, _height, _buf);
+    file.close();
+    if (file.fail())
+        throw std::runtime_error("Could not write file: " + fname);
 }
 
 vec3f    Scenario::_raytrace_pixel_contribution(float a, float b) const
@@ -259,7 +269,10 @@ vec3f    Scenario::raytrace_pixel(int i, int j, int antialias) const
         for (int l = 0; l < antialias; ++l)
         {
             b = (float)i + ((0.5 + l) / antialias);
-            color += _raytrace_pixel_contribution(a, b);
+            // clamp each sample: otherwise over-exposed areas keep jagged edges
+            vec3f sample = _raytrace_pixel_contribution(a, b);
+            for (std::size_t c = 0; c < 3; ++c)
+                color[c] += clamp_unit(sample[c]);
         }
     }
     color /= (antialias * antialias);
@@ -272,6 +285,9 @@ vec3f    Scenario::_hit_light_contribution(const HitRecord &rec, const Light& li
     const Material& mat = rec.hittable->getMaterial();
     Ray3f ray_to_light = Ray3f(rec.p, light.getPosition() - rec.p);
     float dist = (light.getPosition() - rec.p).length();
+    // a light on the other side of the surface cannot reach the visible side
+    if (rt::dot(ray_to_light.getDirection(), rec.geometric_normal) <= 0)
+        return (vec3f());
     if (_is_occluded(ray_to_light, dist))
         return (vec3f());
     // Diffuse intensity
@@ -343,13 +359,13 @@ bool    Scenario::_raytrace_hit(const Ray3f &ray, const Range& rng, HitRecord& r
     if (hit_anything)
     {
         const Material& mat = rec.hittable->getMaterial();
+        rec.geometric_normal = rec.normal;
+        if (rt::dot(ray.getDirection(), rec.geometric_normal) > 0)
+            rec.geometric_normal *= -1;
+        rec.normal = rec.geometric_normal;
         if (mat.wrinkle > 1e-5)
-        {
-            rec.normal = rec.normal + (vec3d_noise(rec.p) * mat.wrinkle);
-            rec.normal = rec.normal.normalize();
-        }
-        if (rt::dot(ray.getDirection(), rec.normal) > 0)
-            rec.normal *= -1; // -v is invalid ??
+            rec.normal = perturb_normal(ray.getDirection(), rec.geometric_normal,
+                vec3d_noise(rec.p) * mat.wrinkle);
         rec.reflected = ray.reflected(rec.normal);
     }
     return (hit_anything);

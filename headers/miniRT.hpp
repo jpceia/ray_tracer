@@ -33,13 +33,14 @@
 #  define M_PI 3.14159265358979323846
 # endif
 
-# define BRIGHTNESS_RATIO	2.0
-
 /*
  * Parser
  */
 void 		update_scenario_from_file(Scenario& scenario, const std::string& fname);
 void		parse_data_item_from_line(Scenario& scenario, const std::string& line);
+float		read_float(std::stringstream& ss);
+void		require(bool condition, const char* message);
+bool		at_line_end(std::stringstream& ss);
 vec3f		parse_rgb(std::stringstream& ss);
 Material	parse_material(std::stringstream& ss);
 
@@ -62,8 +63,11 @@ Parallelogram*	parse_parallelogram(std::stringstream& ss);
  * UTILS
  */
 
-void 		create_bmp(const std::string& fname, int width, int height, vec3f *pixels);
+float		clamp_unit(float x);
+unsigned char	to_byte(float x);
+void 		write_bmp(std::ostream& out, int width, int height, const vec3f *pixels);
 
 vec3f	vec3d_noise(const vec3f& p);
+vec3f	perturb_normal(const vec3f& direction, const vec3f& normal, const vec3f& offset);
 
 #endif

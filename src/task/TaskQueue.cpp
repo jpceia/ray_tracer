@@ -37,19 +37,20 @@ TaskQueue& TaskQueue::operator=(TaskQueue const &rhs)
 
 void TaskQueue::push(Task *task)
 {
+    LockGuard lock(_mutex);
+
     if (_stopped)
+    {
+        delete task; // the queue owns the tasks, including rejected ones
         return;
+    }
     if (task == NULL)
     {
         _stopped = true;
         _cond.broadcast();
         return;
     }
-    else
-    {
-        LockGuard lock(_mutex);
-        _queue.push(task);
-    }
+    _queue.push(task);
     _cond.signal();
 }
 
@@ -68,7 +69,21 @@ Task* TaskQueue::pop()
 
 bool TaskQueue::isStopped()
 {
+    LockGuard lock(_mutex);
     return _stopped;
+}
+
+void TaskQueue::abort()
+{
+    LockGuard lock(_mutex);
+
+    while (!_queue.empty())
+    {
+        delete _queue.front();
+        _queue.pop();
+    }
+    _stopped = true;
+    _cond.broadcast();
 }
 
 void TaskQueue::reset()

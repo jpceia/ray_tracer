@@ -14,6 +14,8 @@
 #include "task/TaskQueue.hpp"
 #include "task/WorkManager.hpp"
 #include <iostream>
+#include <sstream>
+#include <stdexcept>
 
 void* WorkerThread(void *ptr)
 {
@@ -40,12 +42,14 @@ void* WorkerThread(void *ptr)
 WorkManager::WorkManager(int numWorkers) :
     _workers(new pthread_t[numWorkers]),
     _numWorkers(numWorkers),
+    _created(0),
     _running(false)
 {
 }
 
 WorkManager::WorkManager(WorkManager const &rhs) :
     _numWorkers(rhs._numWorkers),
+    _created(0),
     _running(rhs._running)
 {
     *this = rhs;
@@ -67,7 +71,7 @@ void WorkManager::wait()
 {
     if (!_running)
         return ;
-    for (int i = 0; i < _numWorkers; i++)
+    for (int i = 0; i < _created; i++)
         pthread_join(_workers[i], NULL);
     _running = false;
 }
@@ -76,9 +80,21 @@ void WorkManager::init()
 {
     if (_running)
         return ;
-    for (int i = 0; i < _numWorkers; i++)
-        pthread_create(&_workers[i], NULL, WorkerThread, (void*)&_taskQueue);
+    _created = 0;
     _running = true;
+    for (int i = 0; i < _numWorkers; i++)
+    {
+        if (pthread_create(&_workers[i], NULL, WorkerThread, (void*)&_taskQueue) != 0)
+        {
+            // stop the threads already started before reporting the failure
+            _taskQueue.abort();
+            wait();
+            std::stringstream message;
+            message << "Could not create worker thread " << i + 1 << " of " << _numWorkers;
+            throw std::runtime_error(message.str());
+        }
+        ++_created;
+    }
 }
 
 void WorkManager::push_task(Task* task)
