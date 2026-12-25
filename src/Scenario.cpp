@@ -272,6 +272,9 @@ vec3f    Scenario::_hit_light_contribution(const HitRecord &rec, const Light& li
     const Material& mat = rec.hittable->getMaterial();
     Ray3f ray_to_light = Ray3f(rec.p, light.getPosition() - rec.p);
     float dist = (light.getPosition() - rec.p).length();
+    // a light on the other side of the surface cannot reach the visible side
+    if (rt::dot(ray_to_light.getDirection(), rec.geometric_normal) <= 0)
+        return (vec3f());
     if (_is_occluded(ray_to_light, dist))
         return (vec3f());
     // Diffuse intensity
@@ -343,6 +346,9 @@ bool    Scenario::_raytrace_hit(const Ray3f &ray, const Range& rng, HitRecord& r
     if (hit_anything)
     {
         const Material& mat = rec.hittable->getMaterial();
+        rec.geometric_normal = rec.normal;
+        if (rt::dot(ray.getDirection(), rec.geometric_normal) > 0)
+            rec.geometric_normal *= -1;
         if (mat.wrinkle > 1e-5)
         {
             rec.normal = rec.normal + (vec3d_noise(rec.p) * mat.wrinkle);

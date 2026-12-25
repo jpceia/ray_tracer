@@ -26,6 +26,7 @@ struct HitRecord
 {
 	vec3f   	p;
 	vec3f    	normal;
+	vec3f    	geometric_normal; // unperturbed, facing the incoming ray
 	vec3f    	reflected;
     AHittable*	hittable;
 	float		t;
