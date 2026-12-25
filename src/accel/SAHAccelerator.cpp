@@ -5,7 +5,7 @@ SAHAccelerator::Iterator SAHAccelerator::_split(Iterator first, Iterator last,
     int depth, std::size_t& axis) const
 {
     if (depth >= MAX_SAH_DEPTH)
-        return BVHAccelerator::_split(first, last, depth, axis);
+        return _split_at_median(first, last, axis);
 
     std::size_t count = last - first;
     std::vector<float> area_after(count); // of the box of the items [i, count)

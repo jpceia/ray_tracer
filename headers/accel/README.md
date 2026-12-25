@@ -7,8 +7,9 @@ only sees the `Accelerator` interface.
 ```
 Accelerator              interface and the rules for choosing a hit
 |-- LinearAccelerator    tests every shape (reference for the tests)
-`-- BVHAccelerator       tree of bounding boxes, split at the median
-    `-- SAHAccelerator   same tree, split with the surface area heuristic
+`-- BVHAccelerator       tree of bounding boxes (abstract: no way to split)
+    |-- MedianAccelerator  halves at the median (default)
+    `-- SAHAccelerator     surface area heuristic
 
 BoundingBox              box and ray test, also used by BoundedHittable
 ```
@@ -33,5 +34,6 @@ from `AHittable` instead.
 
 Derive from `Accelerator`, implement `build`, `closest` and `occluded`, and use
 `test_closest` and `test_occluder` so that ties are solved the same way. Install
-it with `Scenario::setAccelerator` and compare it with `LinearAccelerator` in
+its name to `create_accelerator` (used by `--accel=`) and compare it with
+`LinearAccelerator` in
 `tests/unit/test_accel.cpp`.

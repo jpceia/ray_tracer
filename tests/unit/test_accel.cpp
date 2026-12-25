@@ -3,7 +3,7 @@
 #include <sstream>
 #include <stdexcept>
 #include "test.hpp"
-#include "accel/BVHAccelerator.hpp"
+#include "accel/MedianAccelerator.hpp"
 #include "accel/LinearAccelerator.hpp"
 #include "accel/SAHAccelerator.hpp"
 
@@ -72,7 +72,7 @@ static int count_differences(const std::vector<vec3f>& a, const std::vector<vec3
 static int differences(Scenario& scenario, int width, int height)
 {
     std::vector<vec3f> linear = trace(scenario, new LinearAccelerator(), width, height);
-    return count_differences(linear, trace(scenario, new BVHAccelerator(), width, height))
+    return count_differences(linear, trace(scenario, new MedianAccelerator(), width, height))
         + count_differences(linear, trace(scenario, new SAHAccelerator(), width, height));
 }
 

@@ -13,7 +13,7 @@
 #include "Scenario.hpp"
 #include "miniRT.hpp"
 #include "gradient.hpp"
-#include "accel/BVHAccelerator.hpp"
+#include "accel/create_accelerator.hpp"
 #include "task/WorkManager.hpp"
 #include "task/DrawRowTask.hpp"
 #include <vector>
@@ -60,7 +60,7 @@ Scenario::Scenario(const ScenarioArgs& args) :
     _buf(new vec3f[args.width * args.height]),
     _rng(Range(1e-3, 1e10))
 {
-    _accelerator = new BVHAccelerator();
+    _accelerator = create_accelerator(DEFAULT_ACCELERATOR);
     _prepared = false;
 }
 

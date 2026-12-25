@@ -101,6 +101,26 @@ def invalid_thread_counts_are_rejected(tmp):
         assert result.returncode == 1, (threads, result.returncode)
 
 
+@test
+def every_accelerator_gives_the_same_image(tmp):
+    images = []
+    for name in ("median", "sah", "linear"):
+        out = os.path.join(tmp, name + ".bmp")
+        result = run(CUBE, out, "160", "120", "--accel=" + name)
+        assert result.returncode == 0, (name, result.stderr)
+        with open(out, "rb") as f:
+            images.append(f.read())
+    assert images[0] == images[1] == images[2]
+
+
+@test
+def unknown_accelerators_are_rejected(tmp):
+    out = os.path.join(tmp, "o.bmp")
+    result = run(CUBE, out, "--accel=octree")
+    assert result.returncode == 1, result.returncode
+    assert b"median|sah|linear" in result.stderr, result.stderr
+
+
 def main():
     failed = 0
     for function in TESTS:

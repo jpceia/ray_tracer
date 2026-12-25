@@ -10,6 +10,7 @@
 //     area(first group) * size(first group) + area(second) * size(second)
 //
 // and the cheapest cut is used. It only depends on the shapes, not on the camera.
+// Slower to build than the median split, faster to trace.
 class SAHAccelerator : public BVHAccelerator
 {
 private:

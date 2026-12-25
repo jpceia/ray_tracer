@@ -10,10 +10,9 @@ bool BVHAccelerator::CenterLess::operator()(const Item& a, const Item& b) const
     return u < v || (u == v && a.order < b.order);
 }
 
-BVHAccelerator::Iterator BVHAccelerator::_split(Iterator first, Iterator last,
-    int depth, std::size_t& axis) const
+BVHAccelerator::Iterator BVHAccelerator::_split_at_median(Iterator first, Iterator last,
+    std::size_t& axis)
 {
-    (void)depth; // halving keeps the tree shallow
     BoundingBox centers;
     for (Iterator it = first; it != last; ++it)
     {

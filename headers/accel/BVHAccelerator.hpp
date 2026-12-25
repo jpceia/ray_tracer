@@ -9,9 +9,8 @@
 // all the shapes below it, so a ray that misses the box skips the whole branch.
 //
 // Build: the shapes of a node are split in two groups, again and again, until at
-// most LEAF_SIZE remain. _split chooses the groups; here they are the two halves
-// at the median of the axis along which the centers spread the most. A derived
-// class changes the shape of the tree by overriding it.
+// most LEAF_SIZE remain. This class builds and searches the tree; each derived
+// class chooses the groups by implementing _split.
 // Infinite shapes have no box: they are kept apart and always tested.
 //
 // Layout: the nodes are stored in one array in depth first order, so the first
@@ -58,10 +57,14 @@ protected:
     // Reorders [first, last) into two groups and returns where the second one
     // starts, which must be strictly inside the range. Sets the axis along which
     // the first group comes before the second.
-    virtual Iterator _split(Iterator first, Iterator last, int depth, std::size_t& axis) const;
+    virtual Iterator _split(Iterator first, Iterator last, int depth, std::size_t& axis) const = 0;
+
+    // two halves at the median of the axis along which the centers spread the most
+    static Iterator _split_at_median(Iterator first, Iterator last, std::size_t& axis);
+
+    BVHAccelerator() : _depth(0) {}
 
 public:
-    BVHAccelerator() : _depth(0) {}
     virtual ~BVHAccelerator() {}
 
     void build(const std::list<AHittable*>& hittables);
