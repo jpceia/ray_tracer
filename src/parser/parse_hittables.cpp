@@ -46,7 +46,9 @@ Cone	*parse_cone(std::stringstream& ss)
 {
 	ConeArgs args;
 
-	ss >> args.base >> args.direction >> args.radius >> args.height;
+	ss >> args.base >> args.direction;
+	args.radius = read_float(ss);
+	args.height = read_float(ss);
 	args.direction = args.direction.normalize();
 	args.material = parse_material(ss);
 	return (new Cone(args));
@@ -56,7 +58,9 @@ Cylinder	*parse_cylinder(std::stringstream& ss)
 {
 	CylinderArgs	args;
 
-	ss >> args.base >> args.direction >> args.radius >> args.height;
+	ss >> args.base >> args.direction;
+	args.radius = read_float(ss);
+	args.height = read_float(ss);
 	args.material = parse_material(ss);
 	args.direction = args.direction.normalize();
 	return (new Cylinder(args));
@@ -66,7 +70,8 @@ Disk	*parse_disk(std::stringstream& ss)
 {
 	DiskArgs	args;
 
-	ss >> args.center >> args.normal >> args.radius;
+	ss >> args.center >> args.normal;
+	args.radius = read_float(ss);
 	args.material = parse_material(ss);
 	return (new Disk(args));
 }
@@ -85,7 +90,8 @@ Sphere	*parse_sphere(std::stringstream& ss)
 {
 	SphereArgs	args;
 
-	ss >> args.center >> args.radius;
+	ss >> args.center;
+	args.radius = read_float(ss);
 	args.material = parse_material(ss);
 	return (new Sphere(args));
 }

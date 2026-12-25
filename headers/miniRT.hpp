@@ -40,6 +40,8 @@
  */
 void 		update_scenario_from_file(Scenario& scenario, const std::string& fname);
 void		parse_data_item_from_line(Scenario& scenario, const std::string& line);
+float		read_float(std::stringstream& ss);
+bool		at_line_end(std::stringstream& ss);
 vec3f		parse_rgb(std::stringstream& ss);
 Material	parse_material(std::stringstream& ss);
 

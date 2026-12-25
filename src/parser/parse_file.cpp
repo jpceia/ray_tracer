@@ -15,6 +15,12 @@
 #include "Scenario.hpp"
 #include "miniRT.hpp"
 
+static void	expect_line_end(std::stringstream& ss)
+{
+	if (!at_line_end(ss))
+		throw std::runtime_error("Unexpected extra values");
+}
+
 void	parse_data_item_from_line(Scenario& scenario, const std::string& line)
 {
 	std::stringstream	ss(line);
@@ -24,13 +30,33 @@ void	parse_data_item_from_line(Scenario& scenario, const std::string& line)
 	if (type.empty() || type[0] == '#') // blank line or comment
 		return ;
 	if (type == "A")
-		scenario.setAmbientLight(parse_ambient_light(ss));	
+	{
+		AmbientLight light = parse_ambient_light(ss);
+		expect_line_end(ss);
+		scenario.setAmbientLight(light);
+	}
 	else if (type == "C")
-		scenario.setCamera(parse_camera(ss));
+	{
+		Camera camera = parse_camera(ss);
+		expect_line_end(ss);
+		scenario.setCamera(camera);
+	}
 	else if (type == "l")
-		scenario.addLight(parse_light(ss));
+	{
+		Light light = parse_light(ss);
+		expect_line_end(ss);
+		scenario.addLight(light);
+	}
 	else
-		scenario.addHittable(parse_hittable(type, ss));
+	{
+		AHittable* hittable = parse_hittable(type, ss);
+		if (!at_line_end(ss))
+		{
+			delete hittable;
+			expect_line_end(ss);
+		}
+		scenario.addHittable(hittable);
+	}
 }
 
 void update_scenario_from_file(Scenario& scenario, const std::string& fname)

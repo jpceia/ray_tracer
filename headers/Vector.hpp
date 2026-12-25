@@ -295,9 +295,11 @@ std::istream& operator>>(std::istream& is, rt::vector<T, N>& v)
 {
     for (std::size_t i = 0; i < N - 1; ++i)
     {
-        is >> v[i];
-        // skip the comma
-        is.ignore(1);
+        char separator = 0;
+
+        is >> v[i] >> separator;
+        if (separator != ',')
+            is.setstate(std::ios::failbit);
     }
     is >> v[N - 1];
     if (is.fail())
@@ -313,9 +315,11 @@ std::stringstream& operator>>(std::stringstream& is, rt::vector<T, N>& v)
 {
     for (std::size_t i = 0; i < N - 1; ++i)
     {
-        is >> v[i];
-        // skip the comma
-        is.ignore(1);
+        char separator = 0;
+
+        is >> v[i] >> separator;
+        if (separator != ',')
+            is.setstate(std::ios::failbit);
     }
     is >> v[N - 1];
     if (is.fail())

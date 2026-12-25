@@ -35,13 +35,8 @@ Material parse_material(std::stringstream& ss)
 		&material.mirror, // reflection
 		&material.wrinkle
 	};
-	for (std::size_t i=0; i<6; ++i)
-	{
-		if (ss.eof())
-			break;
-		if (ss.fail())
-			throw std::runtime_error("parse_material: invalid line");
-		ss >> *refs[i];
-	}
+	// the values are optional and can be omitted from the end
+	for (std::size_t i = 0; i < 6 && !at_line_end(ss); ++i)
+		*refs[i] = read_float(ss);
 	return material;
 }
