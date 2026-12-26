@@ -37,3 +37,11 @@ An alternative is to trace from the lights instead (photon mapping).
   exact solution.
 - The camera is placed and aimed as in flat space, which is only accurate far
   from a hole.
+
+## Wormhole
+
+- Both mouths are in the same room, while the Ellis solution joins two separate
+  spaces. Every ray is turned by both mouths.
+- Light from a lamp does not go through the wormhole.
+- It cannot be combined with black holes.
+- [ ] A second scene on the other side.
