@@ -19,6 +19,7 @@
 #include "task/SurfaceTasks.hpp"
 #include "texture/ImageTexture.hpp"
 #include "relief/create_relief.hpp"
+#include "raypath/StraightPath.hpp"
 #include <vector>
 #include <fstream>
 #include <stdexcept>
@@ -65,6 +66,7 @@ Scenario::Scenario(const ScenarioArgs& args) :
 {
     _relief_override = args.relief;
     _accelerator = create_accelerator(DEFAULT_ACCELERATOR);
+    _path = new StraightPath();
     _prepared = false;
 }
 
@@ -75,6 +77,7 @@ Scenario::~Scenario()
         it != _hittables.end(); ++it)
         delete *it;
     delete _accelerator;
+    delete _path;
     for (std::size_t i = 0; i < _reliefs.size(); ++i)
         delete _reliefs[i];
     for (std::map<std::string, Texture*>::iterator it = _textures.begin(); it != _textures.end(); ++it)
@@ -210,6 +213,12 @@ const Relief* Scenario::addRelief(const std::string& technique, const std::strin
     return relief;
 }
 
+void Scenario::setRayPath(RayPath* path)
+{
+    delete _path;
+    _path = path;
+}
+
 void Scenario::prepare()
 {
     if (_prepared) // the shapes did not change: keep what was built
@@ -279,6 +288,12 @@ void Scenario::fill_row(int i, int N, const SurfaceSample* surfaces)
         // samples are only read: other rows use them at the same time
         if (i == i0 && j == j0)
             continue;
+        // around a black hole thin images fit between the samples
+        if (_path->bends())
+        {
+            setPixel(i, j, raytrace_pixel(i, j, 1));
+            continue;
+        }
         if (surfaces)
         {
             const SurfaceSample* corner[4] = {
@@ -369,7 +384,7 @@ void Scenario::_render(const std::string& fname)
     for (int j = 0; j < _width; j += N)
         columns.push_back(j);
     // with textures, also keep what each of these samples is made of
-    const bool textured = !_textures.empty();
+    const bool textured = !_textures.empty() && !_path->bends();
     const int grid_width = static_cast<int>(columns.size());
     std::vector<SurfaceSample> surfaces(textured ? grid_width * ((_height - 1) / N + 1) : 0);
     for (int i = 0; i < _height; i += N)
@@ -558,14 +573,14 @@ vec3f    Scenario::_hit_color(const HitRecord& rec, int n_reflections,
 // Shadow rays only need to know if anything is in the way, not what is closest
 bool    Scenario::_is_occluded(const Ray3f &ray, float max_dist) const
 {
-    return _accelerator->occluded(ray, _rng, max_dist);
+    return _path->hides(ray, max_dist) || _accelerator->occluded(ray, _rng, max_dist);
 }
 
-bool    Scenario::_raytrace_hit(const Ray3f &ray, const Range& rng, HitRecord& rec) const
+RayPath::End Scenario::_raytrace_hit(Ray3f &ray, HitRecord& rec) const
 {
-    bool hit_anything = _accelerator->closest(ray, rng, rec);
+    const RayPath::End end = _path->follow(*_accelerator, ray, _rng, rec);
 
-    if (hit_anything)
+    if (end == RayPath::HIT)
     {
         const Material& mat = rec.hittable->getMaterial();
         rec.geometric_normal = rec.normal;
@@ -589,15 +604,19 @@ bool    Scenario::_raytrace_hit(const Ray3f &ray, const Range& rng, HitRecord& r
         if (mat.relief && below < 0)
             rec.reflected -= rec.geometric_normal * (2 * below);
     }
-    return (hit_anything);
+    return (end);
 }
 
 vec3f    Scenario::_raytrace_single(const Ray3f& primary_ray, int n_reflections,
     SurfaceSample* sample, int level) const
 {
     HitRecord    rec;
+    Ray3f        ray(primary_ray);
 
-    if (_raytrace_hit(primary_ray, _rng, rec))
+    const RayPath::End end = _raytrace_hit(ray, rec);
+    if (end == RayPath::HIT)
         return (_hit_color(rec, n_reflections, sample, level));
+    if (end == RayPath::CAPTURED)
+        return (vec3f());
     return (_ambient_light.color);
 }

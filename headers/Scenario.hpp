@@ -24,6 +24,7 @@
 # include "accel/Accelerator.hpp"
 # include "texture/Texture.hpp"
 # include "relief/Relief.hpp"
+# include "raypath/RayPath.hpp"
 # include "texture/SurfaceSample.hpp"
 
 struct AmbientLight
@@ -64,6 +65,7 @@ private:
     std::list<Light> _lights;
     std::list<AHittable*> _hittables;
     Accelerator* _accelerator;
+    RayPath* _path;
     bool _prepared; // the accelerator matches the list of shapes
     std::map<std::string, Texture*> _textures; // by file
     std::vector<Relief*> _reliefs;
@@ -84,7 +86,8 @@ private:
     Ray3f _primary_ray(float a, float b) const;
     vec3f _albedo(const AHittable& object, const vec3f& p) const;
     bool  _is_occluded(const Ray3f &ray, float max_dist) const;
-    bool  _raytrace_hit(const Ray3f &ray, const Range& rng, HitRecord& rec) const;
+    // follows the ray, which becomes its last piece, and completes rec on a hit
+    RayPath::End _raytrace_hit(Ray3f &ray, HitRecord& rec) const;
     void  _render(const std::string& fname); // with the current camera
 public:
     Scenario(const ScenarioArgs& args);
@@ -116,6 +119,8 @@ public:
     void addCamera(const std::string& name, const Camera& camera);
     void addLight(const Light& light);
     void addHittable(AHittable* hittable);
+    // how light travels; the scene takes ownership. Straight by default
+    void setRayPath(RayPath* path);
     // the image of the file, loaded once and owned by the scene
     const Texture* loadTexture(const std::string& file);
     // relief from the heights of an image, owned by the scene. The technique of

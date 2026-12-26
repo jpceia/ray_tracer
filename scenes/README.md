@@ -88,6 +88,18 @@ texture. The outline of the shape and its shadows stay smooth. `--relief=bump`,
 `--relief=parallax` or `--relief=off` on the command line replaces the technique
 of every material.
 
+## Black hole
+
+```json
+"black_hole": { "center": [0, 1.2, 0], "radius": 0.6 }
+```
+
+Light bends around it, as around a black hole that does not rotate
+(Schwarzschild); `radius` is the one of the event horizon. The black disk seen
+is about 2.6 times larger. Shadows are still cast along straight lines, only the
+horizon itself blocking them, and every pixel is traced, so rendering is much
+slower.
+
 ## Colours
 
 `"#rrggbb"`, `[r, g, b]` from 0 to 255, or one of: black, white, gray, grey,
