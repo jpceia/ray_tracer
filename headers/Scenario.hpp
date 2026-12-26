@@ -22,6 +22,7 @@
 # include "Light.hpp"
 # include "Camera.hpp"
 # include "accel/Accelerator.hpp"
+# include "antialias/EdgeDetector.hpp"
 # include "texture/Texture.hpp"
 # include "relief/Relief.hpp"
 # include "texture/SurfaceSample.hpp"
@@ -64,6 +65,7 @@ private:
     std::list<Light> _lights;
     std::list<AHittable*> _hittables;
     Accelerator* _accelerator;
+    EdgeDetector* _edges;
     bool _prepared; // the accelerator matches the list of shapes
     std::map<std::string, Texture*> _textures; // by file
     std::vector<Relief*> _reliefs;
