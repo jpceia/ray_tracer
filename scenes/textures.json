@@ -7,9 +7,9 @@
   ],
   "materials": {
     "floor": { "texture": { "file": "textures/checker.png", "scale": 3 }, "mirror": 0.15 },
-    "wall": { "texture": { "file": "textures/brick.png", "scale": 4 } },
-    "world": { "texture": { "file": "textures/world.png" }, "specular": 0.3, "shininess": 40 },
-    "cone": { "texture": { "file": "textures/brick.png", "scale": 0.5 } },
+    "wall": { "texture": { "file": "textures/brick.jpg", "scale": 4 } },
+    "world": { "texture": { "file": "textures/world.jpg" }, "specular": 0.3, "shininess": 40 },
+    "cone": { "texture": { "file": "textures/brick.jpg", "scale": 0.5 } },
     "label": { "texture": { "file": "textures/label.png" }, "specular": 0.2, "shininess": 20 },
     "poster": { "texture": { "file": "textures/label.png" } }
   },

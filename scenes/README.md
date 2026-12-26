@@ -51,7 +51,7 @@ earlier ones, and those of the scene replace those of the libraries.
 A material can have an image instead of, or tinted by, its `color`:
 
 ```json
-"brick": { "texture": { "file": "textures/brick.png", "scale": 4 } }
+"brick": { "texture": { "file": "textures/brick.jpg", "scale": 4 } }
 ```
 
 PNG, JPEG and BMP files are accepted; the path is relative to the file that
