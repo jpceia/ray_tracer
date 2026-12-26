@@ -4,7 +4,11 @@
     { "name": "front", "position": [0, 1.5, -13], "direction": [0, -0.08, 1], "fov": 60 },
     { "name": "above", "position": [0, 9, -10], "direction": [0, -0.6, 0.8], "fov": 60 }
   ],
-  "black_hole": { "center": [0, 1.2, 0], "radius": 0.6 },
+  "black_holes": [
+    { "center": [0.22, 1.14, 0], "radius": 0.25 },
+    { "center": [-2.8, 1.5, 1], "radius": 0.2 },
+    { "center": [2.7, 0.7, -1], "radius": 0.15 }
+  ],
   "lights": [
     { "position": [-7, 9, -9], "intensity": 0.65 },
     { "position": [8, 6, -7], "intensity": 0.3, "color": "#ffe0c0" }

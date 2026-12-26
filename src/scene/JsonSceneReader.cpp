@@ -272,15 +272,23 @@ void JsonSceneReader::_read_scene(Scenario& scenario, const picojson::value& roo
         fields.finish();
         AT_PATH(std::string("ambient"), scenario.setAmbientLight(make_ambient_light(light)));
     }
-    if (scene.has("black_hole"))
+    if (scene.has("black_holes"))
     {
-        JsonObject fields(scene.value("black_hole"), "black_hole");
-        const vec3f center = fields.vector("center");
-        const float radius = fields.number("radius");
-        if (!(radius > 0))
-            fields.fail("radius", "must be positive");
-        fields.finish();
-        scenario.setRayPath(new SchwarzschildPath(center, radius));
+        const picojson::array& list = scene.array("black_holes");
+        std::vector<BlackHole> holes;
+        for (std::size_t i = 0; i < list.size(); ++i)
+        {
+            JsonObject fields(list[i], indexed("black_holes", i));
+            BlackHole hole;
+            hole.center = fields.vector("center");
+            hole.radius = fields.number("radius");
+            if (!(hole.radius > 0))
+                fields.fail("radius", "must be positive");
+            fields.finish();
+            holes.push_back(hole);
+        }
+        if (!holes.empty())
+            scenario.setRayPath(new SchwarzschildPath(holes));
     }
     if (scene.has("cameras"))
     {

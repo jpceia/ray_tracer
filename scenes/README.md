@@ -88,17 +88,18 @@ texture. The outline of the shape and its shadows stay smooth. `--relief=bump`,
 `--relief=parallax` or `--relief=off` on the command line replaces the technique
 of every material.
 
-## Black hole
+## Black holes
 
 ```json
-"black_hole": { "center": [0, 1.2, 0], "radius": 0.6 }
+"black_holes": [ { "center": [0, 1.2, 0], "radius": 0.25 } ]
 ```
 
-Light bends around it, as around a black hole that does not rotate
+Light bends around them, as around black holes that do not rotate
 (Schwarzschild); `radius` is the one of the event horizon. The black disk seen
-is about 2.6 times larger. Shadows are still cast along straight lines, only the
-horizon itself blocking them, and every pixel is traced, so rendering is much
-slower.
+is about 2.6 times larger. With several holes their effects are added, which is
+only an approximation of general relativity. Shadows are still cast along
+straight lines, only the horizons blocking them, and every pixel is traced, so
+rendering is much slower.
 
 ## Colours
 
