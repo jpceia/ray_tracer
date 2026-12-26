@@ -105,6 +105,10 @@ Tiny holes, as in `microholes.json`, hardly show any black but still bend the
 light around them: the ring they form shrinks with the square root of the
 radius, the black disk with the radius itself.
 
+A ball around a hole (`heavyballs.json`) looks like a very dense object: outside
+it, gravity is the same as that of the hole alone. The ball must be larger than
+the black disk, 2.6 times the horizon radius, to hide it.
+
 ## Colours
 
 `"#rrggbb"`, `[r, g, b]` from 0 to 255, or one of: black, white, gray, grey,
