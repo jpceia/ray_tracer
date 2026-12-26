@@ -23,10 +23,29 @@ static vec3f turned(const vec3f& v)
     return result;
 }
 
+float WormholePath::_along(float r) const
+{
+    return std::sqrt(std::max(0.0f, r * r - _radius * _radius));
+}
+
+vec3f WormholePath::_turning(const vec3f& p, const vec3f& v) const
+{
+    const vec3f* const mouths[2] = { &_first, &_second };
+    vec3f total;
+
+    for (int i = 0; i < 2; ++i)
+    {
+        const vec3f x = p - *mouths[i];
+        const float r = std::max(x.length(), _radius);
+        const vec3f n = x / r;
+        total -= (n - v * rt::dot(v, n)) * ((r - _along(r)) / (r * r));
+    }
+    return total;
+}
+
 RayPath::End WormholePath::follow(const Accelerator& scene, Ray3f& ray, const Range& rng,
     HitRecord& rec) const
 {
-    const float b_squared = _radius * _radius;
     vec3f p = ray.getOrigin();
     vec3f v = ray.getDirection(); // as seen by someone at rest at p
     float min_t = rng.min; // to leave the surface the ray starts on
@@ -36,8 +55,10 @@ RayPath::End WormholePath::follow(const Accelerator& scene, Ray3f& ray, const Ra
         const vec3f from_first = p - _first;
         const vec3f from_second = p - _second;
         const bool near_first = from_first.lengthSquared() <= from_second.lengthSquared();
-        const vec3f& x = near_first ? from_first : from_second;
-        const float r = x.length();
+        const vec3f center = near_first ? _first : _second;
+        const vec3f other = near_first ? _second : _first;
+        const vec3f x = p - center;
+        const float r = std::max(x.length(), _radius);
 
         if (r > FAR_AWAY * _radius && rt::dot(from_first, v) > 0 && rt::dot(from_second, v) > 0)
         {
@@ -45,34 +66,34 @@ RayPath::End WormholePath::follow(const Accelerator& scene, Ray3f& ray, const Ra
             return scene.closest(ray, Range(min_t, rng.max), rec) ? HIT : ESCAPED;
         }
 
-        // the plane of the ray: n away from the mouth, t along the turn
-        const vec3f n = x / r;
-        const float outwards = rt::dot(v, n);
-        vec3f t = v - n * outwards;
-        const float across = t.length();
-        if (across > 0)
-            t /= across;
-        const float h = r * across;
-
-        // one midpoint step of the geodesic
+        // one midpoint step, in terms of l and of the direction n from the
+        // nearest mouth, as the radius does not change at its throat
         const float ds = STEP * r;
-        const float l = std::sqrt(std::max(0.0f, r * r - b_squared));
-        const float pull = h * h * l / ((l * l + b_squared) * (l * l + b_squared));
+        const vec3f n = x / x.length();
+        const float l = _along(r);
+        const float outwards = rt::dot(v, n);
         const float mid_l = l + outwards * ds / 2;
-        const float mid_speed = outwards + pull * ds / 2;
-        const float mid_r_squared = mid_l * mid_l + b_squared;
-        float next_l = l + mid_speed * ds;
-        float next_speed = outwards
-            + h * h * mid_l / (mid_r_squared * mid_r_squared) * ds;
-        const float turn = h * ds / mid_r_squared;
-        const vec3f next_n = n * std::cos(turn) + t * std::sin(turn);
-        const vec3f next_t = t * std::cos(turn) - n * std::sin(turn);
+        const float mid_r = std::sqrt(mid_l * mid_l + _radius * _radius);
+        const vec3f mid_n = (n + (v - n * outwards) * (ds / 2 / r)).normalize();
+        const vec3f mid_v = (v + _turning(p, v) * (ds / 2)).normalize();
+        const vec3f mid_p = center + mid_n * mid_r;
+
+        const float mid_outwards = rt::dot(mid_v, mid_n);
+        float next_l = l + mid_outwards * ds;
+        const vec3f next_n = (n + (mid_v - mid_n * mid_outwards) * (ds / mid_r)).normalize();
+        vec3f next_v = (v + _turning(mid_p, mid_v) * ds).normalize();
+
+        // the other mouth shortens the way towards it too, only slightly
+        const vec3f from_other = mid_p - other;
+        const float other_r = std::max(from_other.length(), _radius);
+        const vec3f other_n = from_other / from_other.length();
+        const vec3f shift = other_n
+            * (-ds * (1 - _along(other_r) / other_r) * rt::dot(mid_v, other_n));
 
         const bool through = next_l < 0;
-        const vec3f center = near_first ? _first : _second;
         // on this side the piece ends at the throat when the ray goes through
-        const float end_r = through ? _radius : std::sqrt(next_l * next_l + b_squared);
-        const vec3f end = center + next_n * end_r;
+        const vec3f end = through ? center + next_n * _radius
+            : center + next_n * std::sqrt(next_l * next_l + _radius * _radius) + shift;
         const vec3f segment = end - p;
         if (segment.lengthSquared() > 0)
         {
@@ -87,18 +108,15 @@ RayPath::End WormholePath::follow(const Accelerator& scene, Ray3f& ray, const Ra
         if (through)
         {
             next_l = -next_l;
-            next_speed = -next_speed;
-            const float next_r = std::sqrt(next_l * next_l + b_squared);
-            const vec3f out_n = turned(next_n);
-            p = (near_first ? _second : _first) + out_n * next_r;
-            v = out_n * next_speed + turned(next_t) * (h / next_r);
+            next_v -= next_n * (2 * rt::dot(next_v, next_n)); // now away from the mouth
+            p = other + turned(next_n) * std::sqrt(next_l * next_l + _radius * _radius);
+            v = turned(next_v);
         }
         else
         {
             p = end;
-            v = next_n * next_speed + next_t * (h / end_r);
+            v = next_v;
         }
-        v = v.normalize();
         min_t = 0;
     }
     return CAPTURED;

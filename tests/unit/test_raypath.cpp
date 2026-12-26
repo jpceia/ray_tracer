@@ -141,6 +141,19 @@ TEST(light_passing_far_from_a_mouth_bends_as_the_ellis_metric_says)
     CHECK_NEAR(std::atan2(-ray.getDirection()[0], ray.getDirection()[2]), 0.0321f, 0.002f);
 }
 
+TEST(there_is_no_crease_half_way_between_the_mouths)
+{
+    const std::auto_ptr<Accelerator> empty(create_accelerator("linear"));
+    empty->build(std::list<AHittable*>());
+    const WormholePath path(vec(-2.8f, 0, 0), vec(2.8f, 0, 0), 1.3f);
+    Ray3f left(vec(-0.001f, 0.5f, -13), vec(0, 0, 1));
+    Ray3f right(vec(0.001f, 0.5f, -13), vec(0, 0, 1));
+    HitRecord rec;
+    path.follow(*empty, left, Range(1e-4f, 1e6f), rec);
+    path.follow(*empty, right, Range(1e-4f, 1e6f), rec);
+    CHECK_NEAR((left.getDirection() - right.getDirection()).length(), 0.0f, 0.01f);
+}
+
 TEST(overlapping_mouths_are_refused)
 {
     bool thrown = false;
