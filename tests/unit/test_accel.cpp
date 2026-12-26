@@ -19,33 +19,50 @@ static std::string point(unsigned int& state)
     float x = next(state, -8, 8);
     float y = next(state, -6, 6);
     float z = next(state, -4, 12);
-    s << x << "," << y << "," << z;
+    s << "[" << x << "," << y << "," << z << "]";
     return s.str();
 }
 
-static void add_random_shapes(Scenario& scenario, int count)
+static std::string sphere(const std::string& center, const char* colour)
+{
+    return "{\"type\": \"sphere\", \"center\": " + center + ", \"radius\": 1, "
+        "\"material\": {\"color\": \"" + colour + "\"}}";
+}
+
+static std::string random_shapes(int count)
 {
     unsigned int state = 7;
+    std::ostringstream out;
 
     for (int i = 0; i < count; ++i)
     {
-        std::ostringstream line;
         std::string a = point(state);
         std::string b = point(state);
         std::string c = point(state);
         float r = next(state, 0.1f, 0.9f);
+        out << ",{\"material\": {\"color\": [" << (i * 37) % 256 << "," << (i * 91) % 256
+            << ",200], \"ambient\": 0.4, \"diffusion\": 0.8, \"specular\": 0.5, "
+            "\"shininess\": 20, \"mirror\": 0.4}, \"type\": ";
         switch (i % 6)
         {
-            case 0: line << "sp " << a << " " << r; break;
-            case 1: line << "cy " << a << " " << b << " " << r << " 2"; break;
-            case 2: line << "co " << a << " " << b << " " << r << " 2"; break;
-            case 3: line << "di " << a << " " << b << " " << r; break;
-            case 4: line << "tr " << a << " " << b << " " << c; break;
-            default: line << "pa " << a << " " << b << " " << c; break;
+            case 0:
+                out << "\"sphere\", \"center\": " << a << ", \"radius\": " << r;
+                break;
+            case 1:
+            case 2:
+                out << (i % 6 == 1 ? "\"cylinder\"" : "\"cone\"") << ", \"base\": " << a
+                    << ", \"axis\": " << b << ", \"radius\": " << r << ", \"height\": 2";
+                break;
+            case 3:
+                out << "\"disk\", \"center\": " << a << ", \"normal\": " << b << ", \"radius\": " << r;
+                break;
+            default:
+                out << (i % 6 == 4 ? "\"triangle\"" : "\"parallelogram\"")
+                    << ", \"vertices\": [" << a << "," << b << "," << c << "]";
         }
-        line << " " << (i * 37) % 256 << "," << (i * 91) % 256 << ",200 0.4 0.8 0.5 20 0.4";
-        parse_data_item_from_line(scenario, line.str());
+        out << "}";
     }
+    return out.str();
 }
 
 static std::vector<vec3f> trace(Scenario& scenario, Accelerator* accelerator, int width, int height)
@@ -79,32 +96,31 @@ static int differences(Scenario& scenario, int width, int height)
 TEST(hierarchy_matches_the_linear_search)
 {
     Scenario scenario(scenario_args(96, 72));
-    parse_data_item_from_line(scenario, "A 0.3 255,255,255");
-    parse_data_item_from_line(scenario, "C 0,0,-20 0,0,1 70");
-    parse_data_item_from_line(scenario, "l 5,8,-10 0.6");
-    parse_data_item_from_line(scenario, "pl 0,-7,0 0,1,0 90,90,90 0.5 1 0 0 0.5");
-    add_random_shapes(scenario, 300);
+    load_scene(scenario, "{\"ambient\": {\"ratio\": 0.3, \"color\": \"white\"},"
+        "\"cameras\": [{\"position\": [0,0,-20], \"direction\": [0,0,1], \"fov\": 70}],"
+        "\"lights\": [{\"position\": [5,8,-10], \"intensity\": 0.6}],"
+        "\"objects\": [{\"type\": \"plane\", \"point\": [0,-7,0], \"normal\": [0,1,0], \"material\":"
+        "{\"color\": [90,90,90], \"ambient\": 0.5, \"mirror\": 0.5}}" + random_shapes(300) + "]}");
     CHECK(differences(scenario, 96, 72) == 0);
 }
 
 TEST(overlapping_shapes_keep_the_order_of_the_list)
 {
     Scenario scenario(scenario_args(32, 24));
-    parse_data_item_from_line(scenario, "A 1 0,0,0");
-    parse_data_item_from_line(scenario, "C 0,0,-5 0,0,1 70");
+    std::ostringstream objects;
     for (int i = 0; i < 9; ++i)
-    {
-        std::ostringstream line;
-        line << "di 0,0,0 0,0,-1 2 " << 20 * i + 40 << ",0,0";
-        parse_data_item_from_line(scenario, line.str());
-    }
+        objects << (i ? "," : "") << "{\"type\": \"disk\", \"center\": [0,0,0], \"normal\": [0,0,-1], "
+            "\"radius\": 2, \"material\": {\"color\": [" << 20 * i + 40 << ",0,0]}}";
+    load_scene(scenario, "{\"ambient\": {\"ratio\": 1, \"color\": \"black\"},"
+        "\"cameras\": [{\"position\": [0,0,-5], \"direction\": [0,0,1], \"fov\": 70}],"
+        "\"objects\": [" + objects.str() + "]}");
     CHECK(differences(scenario, 32, 24) == 0);
 }
 
 TEST(hierarchy_of_an_empty_scene)
 {
     Scenario scenario(scenario_args(16, 12));
-    parse_data_item_from_line(scenario, "A 0.5 255,255,255");
+    load_scene(scenario, "{\"ambient\": {\"ratio\": 0.5, \"color\": \"white\"}}");
     CHECK(differences(scenario, 16, 12) == 0);
 }
 
@@ -147,11 +163,11 @@ TEST(the_accelerator_is_built_only_when_the_shapes_change)
     int builds = 0;
 
     scenario.setAccelerator(new CountingAccelerator(builds));
-    parse_data_item_from_line(scenario, "sp 0,0,0 1 255,0,0");
+    load_scene(scenario, "{\"objects\": [" + sphere("[0,0,0]", "red") + "]}");
     scenario.prepare();
     scenario.prepare();
     CHECK(builds == 1);
-    parse_data_item_from_line(scenario, "sp 2,0,0 1 0,255,0");
+    load_scene(scenario, "{\"objects\": [" + sphere("[2,0,0]", "lime") + "]}");
     scenario.prepare();
     CHECK(builds == 2);
 }

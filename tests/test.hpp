@@ -3,6 +3,9 @@
 # define TEST_HPP
 
 # include <cmath>
+# include <cstdio>
+# include <fstream>
+# include <sstream>
 # include <iostream>
 # include <string>
 # include <unistd.h>
@@ -53,26 +56,23 @@ inline ScenarioArgs scenario_args(int width, int height, int antialias = 1)
     return args;
 }
 
-// true if the line is accepted by the scene parser
-inline bool parses(const std::string& line)
+// adds the items of a JSON scene to the scenario, through a temporary file
+inline void load_scene(Scenario& scenario, const std::string& json)
 {
-    Scenario scenario(scenario_args(8, 8));
-    try
+    std::ostringstream path;
+    path << "/tmp/rt_test_" << getpid() << "_scene.json";
     {
-        parse_data_item_from_line(scenario, line);
+        std::ofstream file(path.str().c_str());
+        file << json;
     }
-    catch (const std::exception&)
-    {
-        return false;
-    }
-    return true;
+    update_scenario_from_file(scenario, path.str());
+    std::remove(path.str().c_str());
 }
 
-inline Scenario* make_scene(const char* const* lines, std::size_t count, ScenarioArgs args)
+inline Scenario* make_scene(const std::string& json, ScenarioArgs args)
 {
     Scenario* scenario = new Scenario(args);
-    for (std::size_t i = 0; i < count; ++i)
-        parse_data_item_from_line(*scenario, lines[i]);
+    load_scene(*scenario, json);
     return scenario;
 }
 

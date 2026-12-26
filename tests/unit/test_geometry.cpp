@@ -128,14 +128,3 @@ TEST(camera_basis_is_orthonormal)
         CHECK_NEAR(ref.getUp().dot(ref.getForward()), 0.0f, 1e-5f);
     }
 }
-
-TEST(parser_accepts_blank_lines_and_comments)
-{
-    CHECK(parses(""));
-    CHECK(parses("   \r"));
-    CHECK(parses("#no space"));
-    CHECK(parses("l 0,5,0 0.5"));
-    CHECK(parses("sp 0,0,0 1 255,0,0"));
-    CHECK(parses("sp 0, 0, 0 1 255,0,0 1 1 0 0 0 0.1\r"));
-    CHECK(!parses("xx 1,2,3"));
-}

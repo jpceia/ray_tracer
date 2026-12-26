@@ -1,0 +1,14 @@
+{
+  "cameras": [
+    {"position": [0, 0, -10], "direction": [0, 0, 1], "fov": 60}
+  ],
+  "lights": [
+    {"position": [5, 5, -5], "intensity": 0.8, "color": "#ffffff"}
+  ],
+  "materials": {
+    "m1": {"color": "#c85050"}
+  },
+  "objects": [
+    {"type": "sphere", "center": [0, 0, 0], "radius": 2, "material": "m1"}
+  ]
+}

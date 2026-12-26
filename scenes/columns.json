@@ -1,0 +1,36 @@
+{
+  "ambient": {"ratio": 0.2, "color": "#ffffff"},
+  "cameras": [
+    {"position": [0, 5, -20], "direction": [0, 0, 1], "fov": 70}
+  ],
+  "lights": [
+    {"position": [-12, 7, -10], "intensity": 0.5, "color": "#ffffff"},
+    {"position": [12, 7, -10], "intensity": 0.5, "color": "#ffffff"},
+    {"position": [0, 7, -10], "intensity": 0.5, "color": "#ffffff"}
+  ],
+  "materials": {
+    "m1": {"color": "#7d7d19"},
+    "m2": {"color": "#8c8c8c", "ambient": 1, "diffusion": 1, "specular": 0.9, "shininess": 30},
+    "m3": {"color": "#686868", "ambient": 1, "diffusion": 0.3, "specular": 0, "shininess": 1, "mirror": 0.1, "wrinkle": 0},
+    "m4": {"color": "#1919b2", "ambient": 0, "diffusion": 0.1, "specular": 0, "shininess": 1, "mirror": 0.9, "wrinkle": 0},
+    "m5": {"color": "#800000", "ambient": 1, "diffusion": 0.3, "specular": 0, "shininess": 1, "mirror": 0.1, "wrinkle": 0}
+  },
+  "objects": [
+    {"type": "sphere", "center": [0, 1, -1], "radius": 0.6, "material": "m1"},
+    {"type": "cylinder", "base": [-5, 0, -2], "axis": [0, 1, 0], "radius": 1.4, "height": 10, "material": "m2"},
+    {"type": "cylinder", "base": [-5, 0, 10], "axis": [0, 1, 0], "radius": 1.4, "height": 10, "material": "m2"},
+    {"type": "cylinder", "base": [5, 0, -2], "axis": [0, 1, 0], "radius": 1.4, "height": 10, "material": "m2"},
+    {"type": "cylinder", "base": [5, 0, 10], "axis": [0, 1, 0], "radius": 1.4, "height": 10, "material": "m2"},
+    {"type": "sphere", "center": [-5, 0, 10], "radius": 2.1, "material": "m2"},
+    {"type": "sphere", "center": [5, 0, 10], "radius": 2.1, "material": "m2"},
+    {"type": "sphere", "center": [-5, 0, -2], "radius": 2.1, "material": "m2"},
+    {"type": "sphere", "center": [5, 0, -2], "radius": 2.1, "material": "m2"},
+    {"type": "sphere", "center": [-5, 10, 10], "radius": 2.1, "material": "m2"},
+    {"type": "sphere", "center": [5, 10, 10], "radius": 2.1, "material": "m2"},
+    {"type": "sphere", "center": [-5, 10, -2], "radius": 2.1, "material": "m2"},
+    {"type": "sphere", "center": [5, 10, -2], "radius": 2.1, "material": "m2"},
+    {"type": "plane", "point": [0, 0, 0], "normal": [0, 1, 0], "material": "m3"},
+    {"type": "plane", "point": [0, 0, 16], "normal": [0, 0, -1], "material": "m4"},
+    {"type": "plane", "point": [0, 10, 0], "normal": [0, -1, 0], "material": "m5"}
+  ]
+}

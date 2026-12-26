@@ -2,7 +2,7 @@
 
 Simple C++ ray tracer, built from scratch using only the C++98 standard library and pthreads.
 
-It reads a scene file (`.rt`) and writes a BMP image.
+It reads a scene file (JSON) and writes a BMP image.
 
 ![Hall of mirrors](examples/mirrors.png)
 
@@ -12,44 +12,33 @@ On Linux (or WSL), with `clang++` and `make`:
 
 ```sh
 make
-./ray_tracer scenes/cube.rt cube.bmp              # 1080x720
-./ray_tracer scenes/cube.rt cube.bmp 4320 2880    # custom size
-./ray_tracer scenes/cube.rt cube.bmp 1080 720 1   # one worker thread (default: one per processor)
-./ray_tracer scenes/cube.rt cube.bmp --accel=sah    # median (default), sah or linear
+./ray_tracer scenes/cube.json cube.bmp              # 1080x720
+./ray_tracer scenes/cube.json cube.bmp 4320 2880    # custom size
+./ray_tracer scenes/cube.json cube.bmp 1080 720 1   # one worker thread (default: one per processor)
+./ray_tracer scenes/cube.json cube.bmp --accel=sah    # median (default), sah or linear
 ```
 
 ## Examples
 
-| [Cube](scenes/cube.rt) | [Columns](scenes/columns.rt) |
+| [Cube](scenes/cube.json) | [Columns](scenes/columns.json) |
 |---|---|
 | ![Cube](examples/cube.png) | ![Columns](examples/columns.png) |
-| **[Cone garden](scenes/cones.rt)** | **[Hall of mirrors](scenes/mirrors.rt)** |
+| **[Cone garden](scenes/cones.json)** | **[Hall of mirrors](scenes/mirrors.json)** |
 | ![Cone garden](examples/cones.png) | ![Hall of mirrors](examples/mirrors.png) |
-| **[Orrery](scenes/orrery.rt)** | **[Gallery](scenes/gallery.rt)** |
+| **[Orrery](scenes/orrery.json)** | **[Gallery](scenes/gallery.json)** |
 | ![Orrery](examples/orrery.png) | ![Gallery](examples/gallery.png) |
 
 ## Scene format
 
-One item per line. Blank lines and lines starting with `#` are ignored.
-Vectors and colours are comma separated, without spaces; colours go from 0 to 255.
+Scenes are JSON files with named materials, described in
+[scenes/README.md](scenes/README.md). Invalid or meaningless values are
+rejected, with their place in the file.
 
-| Item | Syntax |
-|---|---|
-| Ambient light (also the background colour) | `A ratio color` |
-| Camera | `C position forward fov` |
-| Point light (white by default) | `l position intensity [color]` |
-| Sphere | `sp center radius material` |
-| Plane | `pl point normal material` |
-| Cylinder (open) | `cy base axis radius height material` |
-| Cone (open) | `co base axis radius height material` |
-| Disk | `di center normal radius material` |
-| Triangle | `tr vertex1 vertex2 vertex3 material` |
-| Parallelogram | `pa corner adjacent1 adjacent2 material` |
+Scenes in the old `.rt` format are converted first:
 
-A `material` is `color [ambient diffusion specular shininess mirror wrinkle]`.
-The optional values default to `1 1 0 0 0 0` and can be omitted from the end.
-
-Invalid or meaningless values are rejected, with the number of the line.
+```sh
+python3 tools/rt2json.py scenes/legacy/cube.rt    # writes scenes/legacy/cube.json
+```
 
 ## Development
 

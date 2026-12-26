@@ -122,7 +122,38 @@ void Scenario::setAmbientLight(const AmbientLight& ambient_light)
     _ambient_light = ambient_light;
 }
 
-void Scenario::setCamera(const Camera& camera) { _camera = camera; }
+void Scenario::addCamera(const std::string& name, const Camera& camera)
+{
+    static const char ALLOWED[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_";
+    NamedCamera added;
+
+    added.name = name;
+    added.camera = camera;
+    if (name.empty())
+    {
+        std::stringstream generated;
+        generated << "camera" << _cameras.size() + 1;
+        added.name = generated.str();
+    }
+    require(added.name.find_first_not_of(ALLOWED) == std::string::npos,
+        "A camera name may only have letters, digits, '-' and '_'");
+    for (std::size_t i = 0; i < _cameras.size(); ++i)
+        require(_cameras[i].name != added.name, "Two cameras have the same name");
+    if (_cameras.empty())
+        _camera = camera;
+    _cameras.push_back(added);
+}
+
+// image.bmp and "side" give image_side.bmp
+static std::string camera_file(const std::string& fname, const std::string& camera)
+{
+    std::string::size_type dot = fname.find_last_of('.');
+    std::string::size_type slash = fname.find_last_of('/');
+
+    if (dot == std::string::npos || (slash != std::string::npos && dot < slash))
+        dot = fname.size();
+    return fname.substr(0, dot) + "_" + camera + fname.substr(dot);
+}
 
 void Scenario::addLight(const Light& light)
 {
@@ -164,6 +195,20 @@ inline const vec3f& Scenario::getPixel(int i, int j) const
 }
 
 void Scenario::draw(const std::string& fname)
+{
+    if (_cameras.size() <= 1)
+        return _render(fname);
+    for (std::size_t i = 0; i < _cameras.size(); ++i)
+    {
+        _camera = _cameras[i].camera;
+        const std::string file = camera_file(fname, _cameras[i].name);
+        _render(file); // the accelerator is built by the first one only
+        std::cout << file << std::endl;
+    }
+    _camera = _cameras[0].camera;
+}
+
+void Scenario::_render(const std::string& fname)
 {
     // open the output first, so that a bad path fails before the rendering
     std::ofstream file(fname.c_str(), std::ios::out | std::ios::binary);

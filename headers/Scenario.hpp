@@ -15,6 +15,8 @@
 
 # include <iostream>
 # include <list>
+# include <string>
+# include <vector>
 # include "hittable/AHittable.hpp"
 # include "Light.hpp"
 # include "Camera.hpp"
@@ -46,7 +48,14 @@ private:
     int _reflections;
     int _threads;
     AmbientLight _ambient_light;
-    Camera _camera;
+    struct NamedCamera
+    {
+        std::string name;
+        Camera camera;
+    };
+
+    Camera _camera; // the one rendering
+    std::vector<NamedCamera> _cameras;
     std::list<Light> _lights;
     std::list<AHittable*> _hittables;
     Accelerator* _accelerator;
@@ -64,6 +73,7 @@ private:
     vec3f _raytrace_pixel_contribution(float a, float b) const;
     bool  _is_occluded(const Ray3f &ray, float max_dist) const;
     bool  _raytrace_hit(const Ray3f &ray, const Range& rng, HitRecord& rec) const;
+    void  _render(const std::string& fname); // with the current camera
 public:
     Scenario(const ScenarioArgs& args);
     // Destructor
@@ -83,7 +93,10 @@ public:
 
     // Setters
     void setAmbientLight(const AmbientLight& ambient_light);
-    void setCamera(const Camera& camera);
+    // every camera produces an image; the first one added is the one used by
+    // raytrace_pixel. An empty name becomes camera<position>. Names are used in
+    // file names, so they are limited to letters, digits, '-' and '_'
+    void addCamera(const std::string& name, const Camera& camera);
     void addLight(const Light& light);
     void addHittable(AHittable* hittable);
     void setPixel(int i, int j, const vec3f& color);
@@ -94,6 +107,8 @@ public:
     // must be called after adding shapes and before tracing; only the first
     // call after a change does any work
     void prepare();
+    // renders into fname or, with several cameras, into one file per camera:
+    // image.bmp becomes image_<name>.bmp
     void draw(const std::string& fname);
 };
 

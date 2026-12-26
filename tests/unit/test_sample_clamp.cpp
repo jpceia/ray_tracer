@@ -2,13 +2,11 @@
 
 TEST(samples_are_clamped_before_being_averaged)
 {
-    const char* const lines[] = {
-        "A 0 0,0,0",
-        "C 0,0,-10 0,0,1 60",
-        "sp 0,0,0 2 255,255,255 0 1",
-        "l 0,0,-10 20",
-    };
-    Scenario* scenario = make_scene(lines, 4, scenario_args(64, 48, 8));
+    Scenario* scenario = make_scene("{\"ambient\": {\"ratio\": 0, \"color\": \"black\"},"
+        "\"cameras\": [{\"position\": [0,0,-10], \"direction\": [0,0,1], \"fov\": 60}],"
+        "\"lights\": [{\"position\": [0,0,-10], \"intensity\": 20}],"
+        "\"objects\": [{\"type\": \"sphere\", \"center\": [0,0,0], \"radius\": 2, \"material\":"
+        "{\"color\": \"white\", \"ambient\": 0, \"diffusion\": 1}}]}", scenario_args(64, 48, 8));
     float max = 0;
 
     scenario->prepare();

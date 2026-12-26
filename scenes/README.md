@@ -1,0 +1,76 @@
+# Scene formats
+
+Scenes are `.json` files.
+
+```json
+{
+  "libraries": ["libraries/materials.json"],
+  "ambient": { "ratio": 0.2, "color": "white" },
+  "cameras": [ { "name": "front", "position": [0, 0, -20], "direction": [0, 0, 1], "fov": 70 } ],
+  "lights": [ { "position": [-12, 7, -10], "intensity": 0.5, "color": "#ffffff" } ],
+  "materials": { "chrome": { "color": [140, 140, 140], "specular": 0.9, "mirror": 0.5 } },
+  "objects": [ { "type": "sphere", "center": [0, 1, -1], "radius": 0.6, "material": "chrome" } ]
+}
+```
+
+Every section is optional. Unknown keys and invalid values are errors, reported
+with their place, such as `objects[3].radius`. If a key is repeated in an object,
+the last one is used.
+
+## Cameras
+
+Each camera produces an image. With several of them, `image.bmp` becomes
+`image_<name>.bmp`, such as `image_front.bmp`. A camera without a name is called
+`camera1`, `camera2` and so on. Names are limited to letters, digits, `-` and
+`_`, and cannot be repeated.
+
+## Objects
+
+| type | keys |
+|---|---|
+| `sphere` | `center`, `radius` |
+| `plane` | `point`, `normal` |
+| `cylinder`, `cone` (open) | `base`, `axis`, `radius`, `height` |
+| `disk` | `center`, `normal`, `radius` |
+| `triangle` | `vertices`: three points |
+| `parallelogram` | `vertices`: a corner and its two adjacent points |
+
+`material` is the name of a material or a material itself.
+
+## Materials
+
+`color` is required. `ambient` and `diffusion` default to 1; `specular`,
+`shininess`, `mirror` and `wrinkle` to 0.
+
+`libraries` lists files that hold only materials, by name, such as
+`libraries/materials.json`. Paths are relative to the scene. Later definitions replace
+earlier ones, and those of the scene replace those of the libraries.
+
+## Colours
+
+`"#rrggbb"`, `[r, g, b]` from 0 to 255, or one of: black, white, gray, grey,
+silver, red, maroon, orange, yellow, olive, lime, green, cyan, teal, blue, navy,
+magenta, purple, pink, brown, gold (CSS values: `green` is `#008000`).
+
+## Legacy `.rt` scenes
+
+The ray tracer no longer reads them. `tools/rt2json.py` converts them:
+
+```sh
+python3 tools/rt2json.py scenes/legacy/cube.rt   # writes scenes/legacy/cube.json
+```
+
+One item per line, values separated by blanks, vectors and colours as `x,y,z`.
+Lines starting with `#` are comments.
+
+| item | line |
+|---|---|
+| ambient light | `A ratio color` |
+| camera | `C position direction fov` |
+| light | `l position intensity [color]` |
+| sphere, plane | `sp center radius material`, `pl point normal material` |
+| cylinder, cone | `cy base axis radius height material`, `co ...` |
+| disk | `di center normal radius material` |
+| triangle, parallelogram | `tr v1 v2 v3 material`, `pa corner adjacent1 adjacent2 material` |
+
+A `material` is `color [ambient diffusion specular shininess mirror wrinkle]`.

@@ -8,6 +8,7 @@ scene that changed. A summary line per step is appended to snapshots/log.md.
 With --check the exit code is 1 if a scene fails or any pixel changed.
 """
 import argparse
+import glob
 import json
 import os
 import shutil
@@ -129,12 +130,12 @@ def main():
     with tempfile.TemporaryDirectory() as build:
         copy_sources(build)
         subprocess.run(["make", "-s", "-j8", "ray_tracer"], cwd=build, check=True)
-        scenes = sorted(f[:-3] for f in os.listdir(os.path.join(build, "scenes"))
-                        if f.endswith(".rt"))
+        scenes = sorted(f[:-5] for f in os.listdir(os.path.join(build, "scenes"))
+                        if f.endswith(".json"))
         edge_dir = os.path.join(build, "scenes", "edge")
         if os.path.isdir(edge_dir):
-            scenes += sorted("edge/" + f[:-3] for f in os.listdir(edge_dir)
-                             if f.endswith(".rt"))
+            scenes += sorted("edge/" + f[:-5] for f in os.listdir(edge_dir)
+                             if f.endswith(".json"))
 
         for scene in scenes:
             name = scene.replace("/", "_")
@@ -143,7 +144,7 @@ def main():
             for _ in range(1 if scene.startswith("edge/") else args.runs):
                 before = os.times()
                 start = time.perf_counter()
-                code = subprocess.run(["./ray_tracer", "scenes/%s.rt" % scene, bmp],
+                code = subprocess.run(["./ray_tracer", "scenes/%s.json" % scene, bmp],
                                       cwd=build, stdout=subprocess.DEVNULL,
                                       stderr=subprocess.DEVNULL).returncode
                 walls.append(time.perf_counter() - start)
@@ -155,19 +156,24 @@ def main():
             result = {"exit": code, "wall": statistics.median(walls),
                       "cpu": statistics.median(cpus), "changed": None}
             if code == 0:
-                image = read_bmp(bmp)
-                write_png(os.path.join(out, name + ".png"), *image)
-                old = previous and os.path.join(OUT, previous, name + ".png")
-                if old and os.path.exists(old):
-                    result["changed"], rows = diff_images(read_png(old), image)
-                    if result["changed"]:
-                        write_png(os.path.join(out, name + ".diff.png"),
-                                  image[0], image[1], rows)
+                # a scene with several cameras writes one file per camera
+                stem = bmp[:-len(".bmp")]
+                for path in [bmp] if os.path.exists(bmp) else sorted(glob.glob(stem + "_*.bmp")):
+                    picture = os.path.basename(path)[:-len(".bmp")]
+                    image = read_bmp(path)
+                    write_png(os.path.join(out, picture + ".png"), *image)
+                    old = previous and os.path.join(OUT, previous, picture + ".png")
+                    if old and os.path.exists(old):
+                        changed, rows = diff_images(read_png(old), image)
+                        result["changed"] = (result["changed"] or 0) + changed
+                        if changed:
+                            write_png(os.path.join(out, picture + ".diff.png"),
+                                      image[0], image[1], rows)
             if code == 0 and not scene.startswith("edge/"):
                 walls = []
                 for _ in range(args.runs):
                     start = time.perf_counter()
-                    subprocess.run(["./ray_tracer", "scenes/%s.rt" % scene, bmp] + BENCH_SIZE,
+                    subprocess.run(["./ray_tracer", "scenes/%s.json" % scene, bmp] + BENCH_SIZE,
                                    cwd=build, check=True)
                     walls.append(time.perf_counter() - start)
                 result["bench"] = statistics.median(walls)

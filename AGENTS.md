@@ -1,12 +1,13 @@
 # Agent notes
 
-C++98 ray tracer: reads a `.rt` scene file and writes a BMP image.
+C++98 ray tracer: reads a JSON scene file and writes a BMP image.
 
 ## Layout
 
-- `src/`, `headers/` - sources (`hittable/` geometry, `parser/` scene parsing, `task/` thread pool)
+- `src/`, `headers/` - sources (`hittable/` geometry, `scene/` scene reading, `task/` thread pool)
 - `headers/accel/`, `src/accel/` - how rays find the shapes they hit (see `headers/accel/README.md`)
-- `scenes/` - example scenes shown in the README; `scenes/edge/` - parser edge cases
+- `headers/scene/`, `src/scene/` - the scene formats (see `scenes/README.md`); `headers/third_party/` - picojson
+- `scenes/` - example scenes shown in the README; `scenes/edge/` - missing sections; `scenes/libraries/` - shared materials; `scenes/legacy/` - an old `.rt` scene
 - `examples/` - committed renders used by the README
 - `tools/snapshot.py` - build, render, time and compare every scene
 
@@ -16,7 +17,7 @@ Linux (on Windows use WSL) with `clang++` and `make`:
 
 ```sh
 make
-./ray_tracer scenes/cube.rt cube.bmp
+./ray_tracer scenes/cube.json cube.bmp
 ```
 
 ## Checking a change

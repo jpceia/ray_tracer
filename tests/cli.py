@@ -10,7 +10,8 @@ import time
 
 BINARY = os.path.abspath(sys.argv[1])
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CUBE = os.path.join(ROOT, "scenes", "cube.rt")
+CUBE = os.path.join(ROOT, "scenes", "cube.json")
+CONVERTER = os.path.join(ROOT, "tools", "rt2json.py")
 TESTS = []
 # sanitizers reserve huge amounts of memory and slow everything down
 SANITIZED = bool(os.environ.get("SANITIZE"))
@@ -119,6 +120,70 @@ def unknown_accelerators_are_rejected(tmp):
     result = run(CUBE, out, "--accel=octree")
     assert result.returncode == 1, result.returncode
     assert b"median|sah|linear" in result.stderr, result.stderr
+
+
+def convert(tmp, content):
+    path = os.path.join(tmp, "scene.rt")
+    with open(path, "w") as f:
+        f.write(content)
+    return subprocess.run([sys.executable, CONVERTER, path], stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE)
+
+
+@test
+def the_converter_reproduces_the_cube_scene(tmp):
+    with open(os.path.join(ROOT, "scenes", "legacy", "cube.rt")) as f:
+        result = convert(tmp, f.read())
+    assert result.returncode == 0, result.stderr
+    with open(os.path.join(tmp, "scene.json")) as made, open(CUBE) as committed:
+        assert made.read().split() == committed.read().split()
+
+
+@test
+def the_converter_accepts_comments_and_spaces_after_commas(tmp):
+    result = convert(tmp, "\n#no space\n   \r\nsp 0, 0, 0 1 255,0,0 1 1 0 0 0 0.1\r\nl 0,5,0 .5\n")
+    assert result.returncode == 0, result.stderr
+
+
+@test
+def the_converter_rejects_malformed_lines(tmp):
+    for line in ("l 0,5,0", "l 0,5,0 abc", "l 0,5,0 nan", "l 0,5,0 0.5 255,255,255 extra",
+                 "sp 0,0,0", "sp 0,0,0 1", "sp 0 0 0 1 255,0,0", "sp 0,0 1 255,0,0",
+                 "sp 0,0,0 1 255,0,0 1 1 0 0 0 abc", "sp 0,0,0 1 255,0,0 1 1 0 0 0 0,12",
+                 "sp 0,0,0 1 255,0,0 1 1 0 0 0 0 7", "A 0.5", "xx 1,2,3"):
+        result = convert(tmp, "# first line\n" + line + "\n")
+        assert result.returncode == 1, (line, result.returncode)
+        assert b"line 2" in result.stderr, (line, result.stderr)
+
+
+@test
+def every_camera_produces_its_own_image(tmp):
+    cameras = ['{"name": "front", "position": [0,0,-10], "direction": [0,0,1], "fov": 60}',
+               '{"position": [10,0,0], "direction": [-1,0,0], "fov": 60}']
+    objects = ('"lights": [{"position": [5,5,-5], "intensity": 1}], "objects": [{"type": "sphere",'
+               ' "center": [1,0,0], "radius": 2, "material": {"color": "red"}}]')
+
+    def render(name, chosen):
+        path = os.path.join(tmp, name + ".json")
+        with open(path, "w") as f:
+            f.write('{"cameras": [%s], %s}' % (", ".join(chosen), objects))
+        result = run(path, os.path.join(tmp, name + ".bmp"), "64", "48")
+        assert result.returncode == 0, result.stderr
+        return result
+
+    def image(name):
+        with open(os.path.join(tmp, name + ".bmp"), "rb") as f:
+            return f.read()
+
+    result = render("both", cameras)
+    render("first", cameras[:1])
+    render("second", cameras[1:])
+    assert image("both_front") == image("first")
+    assert image("both_camera2") == image("second")
+    assert image("first") != image("second")
+    assert not os.path.exists(os.path.join(tmp, "both.bmp"))
+    assert result.stdout.decode().split() == [os.path.join(tmp, "both_front.bmp"),
+                                              os.path.join(tmp, "both_camera2.bmp")]
 
 
 def main():
