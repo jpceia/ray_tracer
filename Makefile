@@ -12,7 +12,12 @@ ifdef SANITIZE
 	BIN			= $(BUILD)/$(NAME)
 else ifdef DEBUG
 	BUILD		= obj/debug
-	FLAGS_OPT	= -O0 -ggdb3
+	FLAGS_OPT	= -O0 -ggdb3 -DPROFILE
+	BIN			= $(BUILD)/$(NAME)
+# optimised, with the profiler: the build to take timings from
+else ifdef PROFILE
+	BUILD		= obj/profile
+	FLAGS_OPT	= -O3 -DPROFILE
 	BIN			= $(BUILD)/$(NAME)
 else
 	BUILD		= obj
