@@ -50,7 +50,7 @@ static std::vector<vec3f> image(const std::string& path)
 TEST(every_example_scene_loads)
 {
     const char* const names[] = { "columns", "cones", "cube", "gallery", "mirrors", "orrery",
-        "test", "showcase", "textures", "relief", "edge/no_ambient", "edge/no_camera" };
+        "test", "showcase", "textures", "relief", "solids", "edge/no_ambient", "edge/no_camera" };
 
     for (std::size_t n = 0; n < sizeof(names) / sizeof(*names); ++n)
     {
@@ -143,6 +143,10 @@ TEST(capped_cylinders_and_cones_are_closed_with_disks)
     Scenario cone(scenario_args(8, 8));
     load_scene(cone, "{\"objects\": [{\"type\": \"cone\", \"capped\": true, " + shape + "}]}");
     CHECK(cone.getHittables().size() == 2);
+    // from below, on the axis, the base cap is met at the base
+    CHECK(cone.getHittables().back()->hit(
+        Ray3f(vec(0.5f, -10, 0), vec(0, 1, 0)), Range(1e-4f, 100), rec));
+    CHECK_NEAR(rec.p[1], 0.0f, 1e-4f);
     Scenario open(scenario_args(8, 8));
     load_scene(open, "{\"objects\": [{\"type\": \"cone\", \"capped\": false, " + shape + "}]}");
     CHECK(open.getHittables().size() == 1);

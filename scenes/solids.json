@@ -1,0 +1,24 @@
+{
+  "ambient": { "ratio": 0.8, "color": "#5a6480" },
+  "cameras": [
+    { "name": "front", "position": [0, 2.5, -12], "direction": [0, -0.14, 1], "fov": 60 },
+    { "name": "above", "position": [0, 10, -7], "direction": [0, -0.8, 0.7], "fov": 60 }
+  ],
+  "lights": [
+    { "position": [-7, 9, -9], "intensity": 0.65 },
+    { "position": [8, 6, -7], "intensity": 0.3, "color": "#ffe0c0" }
+  ],
+  "materials": {
+    "open": { "color": "#2050c0", "specular": 0.3, "shininess": 30 },
+    "closed": { "color": "#e0b020", "specular": 0.3, "shininess": 30 }
+  },
+  "objects": [
+    { "type": "plane", "point": [0, -1, 0], "normal": [0, 1, 0], "material": { "color": "#909090" } },
+    { "type": "cylinder", "base": [4.5, -1, 1], "axis": [0, 1, 0], "radius": 1, "height": 2.5, "material": "open" },
+    { "type": "cylinder", "base": [1.6, 0.2, 1], "axis": [0.2, 0.1, -1], "radius": 0.9, "height": 2, "material": "open" },
+    { "type": "cone", "base": [3, 0.4, -2], "axis": [0.3, 0.2, 1], "radius": 0.9, "height": 2, "material": "open" },
+    { "type": "cylinder", "base": [-4.5, -1, 1], "axis": [0, 1, 0], "radius": 1, "height": 2.5, "material": "closed", "capped": true },
+    { "type": "cylinder", "base": [-1.6, 0.2, 1], "axis": [-0.2, 0.1, -1], "radius": 0.9, "height": 2, "material": "closed", "capped": true },
+    { "type": "cone", "base": [-3, 0.4, -2], "axis": [-0.3, 0.2, 1], "radius": 0.9, "height": 2, "material": "closed", "capped": true }
+  ]
+}
