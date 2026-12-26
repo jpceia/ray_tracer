@@ -4,6 +4,7 @@
 #include <sstream>
 #include <stdexcept>
 #include "scene/JsonSceneReader.hpp"
+#include "relief/create_relief.hpp"
 #include "scene/items.hpp"
 
 // picojson reads nested values by recursion: a limit keeps the stack safe
@@ -93,6 +94,29 @@ Material JsonSceneReader::_read_material(const picojson::value& value, const std
         catch (const std::exception& e)
         {
             fields.fail("texture", e.what());
+        }
+    }
+    if (fields.has("relief"))
+    {
+        JsonObject relief(fields.value("relief"), fields.path("relief"));
+        const std::string file = resolve(directory, relief.text("file"));
+        const std::string technique = relief.has("technique") ? relief.text("technique") : "bump";
+        const float depth = relief.number("depth", 0.05f);
+        const float scale = relief.number("scale", material.texture_scale);
+        if (!is_relief(technique))
+            relief.fail("technique", "must be one of " RELIEF_NAMES);
+        if (!(depth > 0))
+            relief.fail("depth", "must be positive");
+        if (!(scale > 0))
+            relief.fail("scale", "must be positive");
+        relief.finish();
+        try
+        {
+            material.relief = scenario.addRelief(technique, file, scale, depth);
+        }
+        catch (const std::exception& e)
+        {
+            fields.fail("relief", e.what());
         }
     }
     // the colour tints the image: white if only the image is given

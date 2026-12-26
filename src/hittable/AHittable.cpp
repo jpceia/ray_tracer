@@ -20,7 +20,8 @@ Material::Material() :
     mirror(0.0f),
     wrinkle(0.0f),
     texture(NULL),
-    texture_scale(1.0f)
+    texture_scale(1.0f),
+    relief(NULL)
 {
 }
 

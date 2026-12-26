@@ -18,6 +18,7 @@
 #include "task/DrawRowTask.hpp"
 #include "task/SurfaceTasks.hpp"
 #include "texture/ImageTexture.hpp"
+#include "relief/create_relief.hpp"
 #include <vector>
 #include <fstream>
 #include <stdexcept>
@@ -62,6 +63,7 @@ Scenario::Scenario(const ScenarioArgs& args) :
     _buf(new vec3f[args.width * args.height]),
     _rng(Range(1e-3, 1e10))
 {
+    _relief_override = args.relief;
     _accelerator = create_accelerator(DEFAULT_ACCELERATOR);
     _prepared = false;
 }
@@ -73,6 +75,8 @@ Scenario::~Scenario()
         it != _hittables.end(); ++it)
         delete *it;
     delete _accelerator;
+    for (std::size_t i = 0; i < _reliefs.size(); ++i)
+        delete _reliefs[i];
     for (std::map<std::string, Texture*>::iterator it = _textures.begin(); it != _textures.end(); ++it)
         delete it->second;
     delete[] _buf;
@@ -191,6 +195,21 @@ const Texture* Scenario::loadTexture(const std::string& file)
     return texture;
 }
 
+const Relief* Scenario::addRelief(const std::string& technique, const std::string& file,
+    float scale, float depth)
+{
+    const Texture* heights = loadTexture(file);
+    const std::string& used = _relief_override.empty() ? technique : _relief_override;
+
+    if (used == "off")
+        return NULL;
+    _reliefs.reserve(_reliefs.size() + 1); // so that push_back cannot fail
+    Relief* relief = create_relief(used, *heights, scale, depth);
+    require(relief != NULL, "The relief technique must be one of " RELIEF_NAMES);
+    _reliefs.push_back(relief);
+    return relief;
+}
+
 void Scenario::prepare()
 {
     if (_prepared) // the shapes did not change: keep what was built
@@ -209,13 +228,20 @@ const vec3f& Scenario::getPixel(int i, int j) const
     return _buf[i * _width + j];
 }
 
-// true if any corner of a block shows a texture, directly or in a mirror
+// true if any corner of a block shows a texture or relief, directly or in a mirror
 static bool uses_texture(const SurfaceSample* const* corner)
 {
     for (int k = 0; k < 4; ++k)
-        if (corner[k]->textured_reflection
-                || (corner[k]->object && corner[k]->object->getMaterial().texture))
+    {
+        if (corner[k]->textured_reflection)
             return true;
+        if (corner[k]->object)
+        {
+            const Material mat = corner[k]->object->getMaterial();
+            if (mat.texture || mat.relief)
+                return true;
+        }
+    }
     return false;
 }
 
@@ -224,7 +250,8 @@ static bool similar_surfaces(const SurfaceSample* const* corner, float tolerance
 {
     const AHittable* object = corner[0]->object;
 
-    if (object == NULL || object->getMaterial().wrinkle > 1e-5)
+    // rough surfaces and relief change the light from one pixel to the next
+    if (object == NULL || object->getMaterial().wrinkle > 1e-5 || object->getMaterial().relief)
         return false;
     for (int k = 0; k < 4; ++k)
         if (corner[k]->object != object || corner[k]->textured_reflection
@@ -510,7 +537,7 @@ vec3f    Scenario::_hit_color(const HitRecord& rec, int n_reflections,
     vec3f light = _ambient_light.color * mat.ambient * _ambient_light.ratio;
     for (std::list<Light>::const_iterator it = _lights.begin(); it != _lights.end(); ++it)
         light += _hit_light_contribution(rec, *it);
-    vec3f color = rt::elementwise_product(_albedo(*rec.hittable, rec.p), light);
+    vec3f color = rt::elementwise_product(_albedo(*rec.hittable, rec.surface_point), light);
     vec3f reflection;
     if (n_reflections > 0 && mat.mirror > 1e-3)
     {
@@ -523,7 +550,7 @@ vec3f    Scenario::_hit_color(const HitRecord& rec, int n_reflections,
         sample->light = light;
         sample->reflection = reflection;
     }
-    else if (sample && mat.texture)
+    else if (sample && (mat.texture || mat.relief))
         sample->textured_reflection = true;
     return (color);
 }
@@ -545,10 +572,22 @@ bool    Scenario::_raytrace_hit(const Ray3f &ray, const Range& rng, HitRecord& r
         if (rt::dot(ray.getDirection(), rec.geometric_normal) > 0)
             rec.geometric_normal *= -1;
         rec.normal = rec.geometric_normal;
+        rec.surface_point = rec.p;
+        if (mat.relief)
+        {
+            const ReliefPoint relief = mat.relief->apply(*rec.hittable, rec.p,
+                rec.geometric_normal, vec3f(ray.getDirection()).normalize());
+            rec.surface_point = relief.point;
+            rec.normal = relief.normal;
+        }
         if (mat.wrinkle > 1e-5)
-            rec.normal = perturb_normal(ray.getDirection(), rec.geometric_normal,
+            rec.normal = perturb_normal(ray.getDirection(), rec.normal,
                 vec3d_noise(rec.p) * mat.wrinkle);
         rec.reflected = ray.reflected(rec.normal);
+        // a tilted normal must not reflect into the surface
+        const float below = rt::dot(rec.reflected, rec.geometric_normal);
+        if (mat.relief && below < 0)
+            rec.reflected -= rec.geometric_normal * (2 * below);
     }
     return (hit_anything);
 }

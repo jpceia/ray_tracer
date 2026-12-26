@@ -66,6 +66,28 @@ defines the material. `scale` (default 1) is the size of one image:
 
 An image reads correctly from the side the normal points to.
 
+## Relief
+
+A grey height map gives a material relief: white is the surface and black lies
+`depth` (world units, default 0.05) below it.
+
+```json
+"brick": {
+  "texture": { "file": "textures/brick.jpg", "scale": 3 },
+  "relief": { "technique": "parallax", "file": "textures/brick_height.jpg", "depth": 0.12 }
+}
+```
+
+| `technique` | what it does |
+|---|---|
+| `bump` (default) | tilts the normal, so that the light shows the relief |
+| `parallax` | also moves the image with the view angle, raised parts covering hollow ones |
+
+`scale` places the height map as in textures, and defaults to the scale of the
+texture. The outline of the shape and its shadows stay smooth. `--relief=bump`,
+`--relief=parallax` or `--relief=off` on the command line replaces the technique
+of every material.
+
 ## Colours
 
 `"#rrggbb"`, `[r, g, b]` from 0 to 255, or one of: black, white, gray, grey,
