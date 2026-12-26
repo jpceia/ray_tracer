@@ -101,6 +101,10 @@ only an approximation of general relativity. Shadows are still cast along
 straight lines, only the horizons blocking them, and every pixel is traced, so
 rendering is much slower.
 
+Tiny holes, as in `microholes.json`, hardly show any black but still bend the
+light around them: the ring they form shrinks with the square root of the
+radius, the black disk with the radius itself.
+
 ## Colours
 
 `"#rrggbb"`, `[r, g, b]` from 0 to 255, or one of: black, white, gray, grey,

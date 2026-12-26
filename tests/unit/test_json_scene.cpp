@@ -50,7 +50,7 @@ static std::vector<vec3f> image(const std::string& path)
 TEST(every_example_scene_loads)
 {
     const char* const names[] = { "columns", "cones", "cube", "gallery", "mirrors", "orrery",
-        "test", "showcase", "textures", "relief", "blackhole", "edge/no_ambient", "edge/no_camera" };
+        "test", "showcase", "textures", "relief", "blackhole", "microholes", "edge/no_ambient", "edge/no_camera" };
 
     for (std::size_t n = 0; n < sizeof(names) / sizeof(*names); ++n)
     {

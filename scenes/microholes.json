@@ -1,0 +1,33 @@
+{
+  "ambient": { "ratio": 0.8, "color": "#5a6480" },
+  "cameras": [
+    { "name": "front", "position": [0, 1.5, -13], "direction": [0, -0.08, 1], "fov": 60 },
+    { "name": "above", "position": [0, 9, -10], "direction": [0, -0.6, 0.8], "fov": 60 }
+  ],
+  "black_holes": [
+    { "center": [0.22, 1.14, 0], "radius": 0.03 },
+    { "center": [-2.6, 0.9, -1], "radius": 0.02 },
+    { "center": [2.9, 0.1, -2], "radius": 0.02 },
+    { "center": [-1.2, -0.4, -4], "radius": 0.01 },
+    { "center": [2.2, 2.6, 1], "radius": 0.02 }
+  ],
+  "lights": [
+    { "position": [-7, 9, -9], "intensity": 0.65 },
+    { "position": [8, 6, -7], "intensity": 0.3, "color": "#ffe0c0" }
+  ],
+  "materials": {
+    "floor": { "texture": { "file": "textures/checker.png", "scale": 3 } },
+    "wall": { "texture": { "file": "textures/brick.jpg", "scale": 4 } },
+    "world": { "texture": { "file": "textures/world.jpg" }, "specular": 0.3, "shininess": 40 },
+    "label": { "texture": { "file": "textures/label.png" }, "specular": 0.2, "shininess": 20 }
+  },
+  "objects": [
+    { "type": "plane", "point": [0, -1.5, 0], "normal": [0, 1, 0], "material": "floor" },
+    { "type": "plane", "point": [0, 0, 9], "normal": [0, 0, -1], "material": "wall" },
+    { "type": "sphere", "center": [0.3, 1.0, 5], "radius": 1.6, "material": "world" },
+    { "type": "cylinder", "base": [-4, -1.5, 1], "axis": [0, 1, 0], "radius": 1, "height": 1.8, "material": "label" },
+    { "type": "cone", "base": [4, -1.5, 1], "axis": [0, 1, 0], "radius": 1.1, "height": 2.8, "material": { "color": "#e0b020", "specular": 0.3, "shininess": 30 } },
+    { "type": "sphere", "center": [-2.6, -0.7, -2], "radius": 0.8, "material": { "color": "#c02020", "specular": 0.4, "shininess": 40 } },
+    { "type": "cylinder", "base": [5.5, -1.5, 6], "axis": [0, 1, 0], "radius": 0.5, "height": 5, "material": { "color": "#2050c0" } }
+  ]
+}
