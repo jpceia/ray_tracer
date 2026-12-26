@@ -152,10 +152,39 @@ void JsonSceneReader::_read_materials(const picojson::value& value, const std::s
         materials[it->first] = _read_material(it->second, names.path(it->first), scenario, directory);
 }
 
-AHittable* JsonSceneReader::_read_object(JsonObject& object, const Material& material)
+// a disk closing the end of a cylinder or cone, facing outwards
+static AHittable* make_cap(const vec3f& center, const vec3f& outwards, float radius,
+    const Material& material)
+{
+    DiskArgs args;
+    args.center = center;
+    args.normal = outwards;
+    args.radius = radius;
+    args.material = material;
+    return make_disk(args);
+}
+
+void JsonSceneReader::_read_object(JsonObject& object, const Material& material,
+    std::vector<AHittable*>& parts)
 {
     const std::string type = object.text("type");
 
+    parts.reserve(3); // so that push_back cannot fail
+    parts.push_back(_read_shape(object, type, material));
+    if ((type != "cylinder" && type != "cone") || !object.flag("capped"))
+        return;
+    // the values were checked when the shape was made
+    const vec3f base = object.vector("base");
+    const vec3f axis = object.vector("axis").normalize();
+    const float radius = object.number("radius");
+    parts.push_back(make_cap(base, axis * -1.0f, radius, material));
+    if (type == "cylinder")
+        parts.push_back(make_cap(base + axis * object.number("height"), axis, radius, material));
+}
+
+AHittable* JsonSceneReader::_read_shape(JsonObject& object, const std::string& type,
+    const Material& material)
+{
     if (type == "sphere")
     {
         SphereArgs args;
@@ -325,18 +354,20 @@ void JsonSceneReader::_read_scene(Scenario& scenario, const picojson::value& roo
             }
             else
                 material = _read_material(given, fields.path("material"), scenario, directory);
-            AHittable* hittable = NULL;
-            AT_PATH(path, hittable = _read_object(fields, material));
+            std::vector<AHittable*> parts;
             try
             {
+                AT_PATH(path, _read_object(fields, material, parts));
                 fields.finish();
             }
             catch (...)
             {
-                delete hittable;
+                for (std::size_t k = 0; k < parts.size(); ++k)
+                    delete parts[k];
                 throw;
             }
-            scenario.addHittable(hittable);
+            for (std::size_t k = 0; k < parts.size(); ++k)
+                scenario.addHittable(parts[k]);
         }
     }
     scene.finish();

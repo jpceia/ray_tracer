@@ -95,6 +95,16 @@ float JsonObject::number(const std::string& key, float fallback)
     return has(key) ? number(key) : fallback;
 }
 
+bool JsonObject::flag(const std::string& key)
+{
+    if (!has(key))
+        return false;
+    const picojson::value& v = _get(key);
+    if (!v.is<bool>())
+        fail(key, "true or false was expected");
+    return v.get<bool>();
+}
+
 vec3f JsonObject::vector(const std::string& key)
 {
     vec3f result;

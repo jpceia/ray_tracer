@@ -30,7 +30,7 @@ Each camera produces an image. With several of them, `image.bmp` becomes
 |---|---|
 | `sphere` | `center`, `radius` |
 | `plane` | `point`, `normal` |
-| `cylinder`, `cone` (open) | `base`, `axis`, `radius`, `height` |
+| `cylinder`, `cone` | `base`, `axis`, `radius`, `height`, and optionally `capped` |
 | `disk` | `center`, `normal`, `radius` |
 | `triangle` | `vertices`: three points |
 | `parallelogram` | `vertices`: a corner and its two adjacent points |
@@ -45,6 +45,10 @@ Each camera produces an image. With several of them, `image.bmp` becomes
 `libraries` lists files that hold only materials, by name, such as
 `libraries/materials.json`. Paths are relative to the scene. Later definitions replace
 earlier ones, and those of the scene replace those of the libraries.
+
+Cylinders and cones are open unless `"capped": true`, which closes them with
+disks of the same material: one at the base, and for a cylinder one at the top.
+A texture lies on a cap as on any disk, its `scale` in world units.
 
 ## Textures
 

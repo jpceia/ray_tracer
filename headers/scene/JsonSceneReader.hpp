@@ -19,7 +19,12 @@ private:
         Materials& materials, Scenario& scenario, const std::string& directory);
     static Material _read_material(const picojson::value& value, const std::string& path,
         Scenario& scenario, const std::string& directory);
-    static AHittable* _read_object(JsonObject& object, const Material& material);
+    // appends the shapes of one object: a capped cylinder or cone has several.
+    // The caller owns them, also if it throws
+    static void _read_object(JsonObject& object, const Material& material,
+        std::vector<AHittable*>& parts);
+    static AHittable* _read_shape(JsonObject& object, const std::string& type,
+        const Material& material);
     static void _read_scene(Scenario& scenario, const picojson::value& root,
         const std::string& directory);
 

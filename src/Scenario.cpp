@@ -12,7 +12,8 @@
 
 #include "Scenario.hpp"
 #include "miniRT.hpp"
-#include "gradient.hpp"
+#include "antialias/GradientEdges.hpp"
+#include "task/EdgeRowTask.hpp"
 #include "accel/create_accelerator.hpp"
 #include "task/WorkManager.hpp"
 #include "task/DrawRowTask.hpp"
@@ -65,6 +66,7 @@ Scenario::Scenario(const ScenarioArgs& args) :
 {
     _relief_override = args.relief;
     _accelerator = create_accelerator(DEFAULT_ACCELERATOR);
+    _edges = new GradientEdges(1e-4f);
     _prepared = false;
 }
 
@@ -75,6 +77,7 @@ Scenario::~Scenario()
         it != _hittables.end(); ++it)
         delete *it;
     delete _accelerator;
+    delete _edges;
     for (std::size_t i = 0; i < _reliefs.size(); ++i)
         delete _reliefs[i];
     for (std::map<std::string, Texture*>::iterator it = _textures.begin(); it != _textures.end(); ++it)
@@ -362,7 +365,6 @@ void Scenario::_render(const std::string& fname)
     WorkManager manager(_threads);
 
     int N = 2 * 2;
-    float epsilon = 1e-4;
 
     // Draw thumbnail ( skipping N pixels for each step )
     std::vector<int> columns;
@@ -391,26 +393,20 @@ void Scenario::_render(const std::string& fname)
     manager.wait();
     manager.reset();
 
-    // Compute image absolute gradient
-    std::vector<vec3f> grad_x(_width * _height);
-    gradient_x(_buf, _width, _height, &grad_x[0]);
-    std::vector<vec3f> grad_y(_width * _height);
-    gradient_y(_buf, _width, _height, &grad_y[0]);
-    std::vector<float> grad(_width * _height);
-    for (int i = 0; i < _width * _height; ++i)
-        grad[i] = grad_x[i].lengthSquared() + grad_y[i].lengthSquared();
+    // Find the pixels to anti-alias. All rows first: it reads the neighbours,
+    // which the anti-aliasing changes
+    std::vector<std::vector<int> > edges(_height);
+    for (int i = 0; i < _height; ++i)
+        manager.push_task(new EdgeRowTask(*_edges, _buf, _width, _height, i, edges[i]));
+    manager.push_task(NULL);
+    manager.init();
+    manager.wait();
     manager.reset();
-    
+
     // Draw anti-aliased image
     for (int i = 0; i < _height; ++i)
-    {
-        columns.clear();
-        for (int j = 0; j < _width; ++j)
-            if (grad[i * _width + j] > epsilon)
-                columns.push_back(j);
-        if (!columns.empty())
-            manager.push_task(new DrawRowTask(*this, i, columns, _antialias));
-    }
+        if (!edges[i].empty())
+            manager.push_task(new DrawRowTask(*this, i, edges[i], _antialias));
     manager.push_task(NULL);
     manager.init();
     manager.wait();

@@ -50,7 +50,7 @@ static std::vector<vec3f> image(const std::string& path)
 TEST(every_example_scene_loads)
 {
     const char* const names[] = { "columns", "cones", "cube", "gallery", "mirrors", "orrery",
-        "test", "showcase", "textures", "relief", "edge/no_ambient", "edge/no_camera" };
+        "test", "showcase", "textures", "relief", "solids", "edge/no_ambient", "edge/no_camera" };
 
     for (std::size_t n = 0; n < sizeof(names) / sizeof(*names); ++n)
     {
@@ -124,6 +124,38 @@ TEST(invalid_json_scenes_are_rejected_with_their_place)
     CHECK(contains(load_error("{\"objects\": [{\"type\": \"sphere\", \"material\": \"none\"}]}"), "unknown material"));
     CHECK(contains(load_error("{\"libraries\": [\"/missing.json\"]}"), "libraries[0]"));
     CHECK(contains(load_error(std::string(100000, '[')), "Too many nested"));
+}
+
+TEST(capped_cylinders_and_cones_are_closed_with_disks)
+{
+    const std::string shape = "\"base\": [0,0,0], \"axis\": [0,2,0], \"radius\": 1, \"height\": 3,"
+        " \"material\": {\"color\": \"red\"}";
+    Scenario cylinder(scenario_args(8, 8));
+    load_scene(cylinder, "{\"objects\": [{\"type\": \"cylinder\", \"capped\": true, " + shape + "}]}");
+    CHECK(cylinder.getHittables().size() == 3);
+    // a ray going down the axis meets the top, at the height and not at twice it
+    HitRecord rec;
+    std::list<AHittable*>::const_iterator part = cylinder.getHittables().begin();
+    std::advance(part, 2);
+    CHECK((*part)->hit(Ray3f(vec(0, 10, 0), vec(0, -1, 0)), Range(1e-4f, 100), rec));
+    CHECK_NEAR(rec.p[1], 3.0f, 1e-4f);
+
+    Scenario cone(scenario_args(8, 8));
+    load_scene(cone, "{\"objects\": [{\"type\": \"cone\", \"capped\": true, " + shape + "}]}");
+    CHECK(cone.getHittables().size() == 2);
+    // from below, on the axis, the base cap is met at the base
+    CHECK(cone.getHittables().back()->hit(
+        Ray3f(vec(0.5f, -10, 0), vec(0, 1, 0)), Range(1e-4f, 100), rec));
+    CHECK_NEAR(rec.p[1], 0.0f, 1e-4f);
+    Scenario open(scenario_args(8, 8));
+    load_scene(open, "{\"objects\": [{\"type\": \"cone\", \"capped\": false, " + shape + "}]}");
+    CHECK(open.getHittables().size() == 1);
+
+    CHECK(contains(load_error("{\"objects\": [{\"type\": \"cone\", \"capped\": 1, " + shape + "}]}"),
+        "objects[0].capped"));
+    CHECK(contains(load_error("{\"objects\": [{\"type\": \"sphere\", \"center\": [0,0,0],"
+        " \"radius\": 1, \"capped\": true, \"material\": {\"color\": \"red\"}}]}"),
+        "objects[0].capped"));
 }
 
 TEST(values_must_make_sense)

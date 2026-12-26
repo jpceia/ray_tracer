@@ -5,6 +5,7 @@ C++98 ray tracer: reads a JSON scene file and writes a BMP image.
 ## Layout
 
 - `src/`, `headers/` - sources (`hittable/` geometry, `scene/` scene reading, `task/` thread pool)
+- `headers/antialias/`, `src/antialias/` - which pixels get more samples
 - `headers/accel/`, `src/accel/` - how rays find the shapes they hit (see `headers/accel/README.md`)
 - `headers/scene/`, `src/scene/` - the scene formats (see `scenes/README.md`); `headers/texture/`, `src/texture/` - image textures; `headers/relief/`, `src/relief/` - bump and parallax mapping; `headers/third_party/` - picojson, stb_image
 - `scenes/` - example scenes shown in the README; `scenes/edge/` - missing sections; `scenes/libraries/` - shared materials; `scenes/legacy/` - an old `.rt` scene
