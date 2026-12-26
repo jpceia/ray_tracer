@@ -18,6 +18,7 @@
 #include <string>
 #include "accel/create_accelerator.hpp"
 #include "task/hardware_threads.hpp"
+#include "relief/create_relief.hpp"
 #include <algorithm>
 #include <stdexcept>
 
@@ -27,6 +28,7 @@ static const long MAX_SIZE = 16384;
 
 static const long MAX_THREADS = 256;
 static const char ACCEL_OPTION[] = "--accel=";
+static const char RELIEF_OPTION[] = "--relief=";
 
 // true if the text is a whole number inside [min, max]
 static bool	parse_int(const char* text, long min, long max, int& result)
@@ -51,6 +53,15 @@ int	main(int argc, char **argv)
 	{
 		if (std::strncmp(argv[i], ACCEL_OPTION, sizeof(ACCEL_OPTION) - 1) == 0)
 			accel = argv[i] + sizeof(ACCEL_OPTION) - 1;
+		else if (std::strncmp(argv[i], RELIEF_OPTION, sizeof(RELIEF_OPTION) - 1) == 0)
+		{
+			args.relief = argv[i] + sizeof(RELIEF_OPTION) - 1;
+			if (args.relief != "off" && !is_relief(args.relief))
+			{
+				std::cerr << "The relief must be one of " << RELIEF_NAMES << "|off" << std::endl;
+				return (EXIT_FAILURE);
+			}
+		}
 		else
 			argv[count++] = argv[i];
 	}
@@ -59,7 +70,8 @@ int	main(int argc, char **argv)
 	if (argc != 3 && argc != 5 && argc != 6)
 	{
 		std::cerr << "Usage: ./ray_tracer <input_file> <output_file> [width height [threads]]"
-			<< " [" << ACCEL_OPTION << ACCELERATOR_NAMES << "]" << std::endl;
+			<< " [" << ACCEL_OPTION << ACCELERATOR_NAMES << "]"
+			<< " [" << RELIEF_OPTION << RELIEF_NAMES << "|off]" << std::endl;
 		return (EXIT_FAILURE);
 	}
 	args.width = 1080;

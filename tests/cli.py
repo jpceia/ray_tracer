@@ -186,6 +186,13 @@ def every_camera_produces_its_own_image(tmp):
                                               os.path.join(tmp, "both_camera2.bmp")]
 
 
+@test
+def unknown_relief_technique_is_refused(tmp):
+    result = run(CUBE, os.path.join(tmp, "o.bmp"), "--relief=other")
+    assert result.returncode != 0
+    assert b"bump|parallax|off" in result.stderr
+
+
 def main():
     failed = 0
     for function in TESTS:

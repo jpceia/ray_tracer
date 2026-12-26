@@ -22,11 +22,13 @@
 
 class AHittable;
 class Texture;
+class Relief;
 struct BoundingBox;
 
 struct HitRecord
 {
 	vec3f   	p;
+    vec3f       surface_point; // where the material is read: p unless relief moves it
 	vec3f    	normal;
 	vec3f    	geometric_normal; // unperturbed, facing the incoming ray
 	vec3f    	reflected;
@@ -46,6 +48,7 @@ struct Material
 	float	wrinkle;
     const Texture* texture; // multiplies the colour; owned by the scene, or NULL
     float   texture_scale; // size of one image on the surface
+    const Relief* relief; // owned by the scene, or NULL
 
     Material();
 };

@@ -23,6 +23,7 @@
 # include "Camera.hpp"
 # include "accel/Accelerator.hpp"
 # include "texture/Texture.hpp"
+# include "relief/Relief.hpp"
 # include "texture/SurfaceSample.hpp"
 
 struct AmbientLight
@@ -40,6 +41,7 @@ struct ScenarioArgs
 	int		n_reflections;
 	int		n_antialias;
 	int		n_threads;
+    std::string relief; // empty: as the scene says; "off" or a technique
 };
 
 class Scenario
@@ -64,6 +66,8 @@ private:
     Accelerator* _accelerator;
     bool _prepared; // the accelerator matches the list of shapes
     std::map<std::string, Texture*> _textures; // by file
+    std::vector<Relief*> _reliefs;
+    std::string _relief_override;
     vec3f *_buf;
     Range _rng;
 
@@ -114,6 +118,10 @@ public:
     void addHittable(AHittable* hittable);
     // the image of the file, loaded once and owned by the scene
     const Texture* loadTexture(const std::string& file);
+    // relief from the heights of an image, owned by the scene. The technique of
+    // ScenarioArgs replaces the given one; NULL if it is "off"
+    const Relief* addRelief(const std::string& technique, const std::string& file,
+        float scale, float depth);
     void setPixel(int i, int j, const vec3f& color);
     const vec3f& getPixel(int i, int j) const;
 
