@@ -31,6 +31,7 @@ public:
     std::string text(const std::string& key);
     float number(const std::string& key);
     float number(const std::string& key, float fallback); // optional
+    bool flag(const std::string& key); // optional, false if absent
     vec3f vector(const std::string& key);
     vec3f colour(const std::string& key); // 0 to 255
 
