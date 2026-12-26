@@ -1,9 +1,12 @@
 #include <algorithm>
+#include <cmath>
 #include "raypath/SchwarzschildPath.hpp"
 
 // length of a step, as a fraction of the distance to the centre
 static const float STEP = 0.03f;
-// beyond this many radii the rest of the way is taken as straight
+// a ray moving away is taken as straight beyond this many radii and, as a weak
+// hole has a small radius, this many times the distance at which it passes
+static const float PASSED = 10.0f;
 static const float FAR_AWAY = 100.0f;
 // a ray still turning after this many steps is taken as swallowed
 static const int MAX_STEPS = 2000;
@@ -47,8 +50,10 @@ RayPath::End SchwarzschildPath::follow(const Accelerator& scene, Ray3f& ray, con
                 return CAPTURED;
             if (i == 0 || r < nearest)
                 nearest = r;
-            leaving = leaving && r > FAR_AWAY * _holes[i].radius && rt::dot(x, v) > 0;
             h_squared[i] = rt::cross(x, v).lengthSquared();
+            const float passing = std::sqrt(h_squared[i] / v.lengthSquared());
+            leaving = leaving && r > FAR_AWAY * _holes[i].radius && r > PASSED * passing
+                && rt::dot(x, v) > 0;
         }
         if (leaving)
         {

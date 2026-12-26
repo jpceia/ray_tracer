@@ -46,6 +46,18 @@ TEST(rays_closer_than_the_critical_distance_are_captured)
     CHECK(bend > 1.5f);
 }
 
+TEST(a_weak_hole_bends_light_all_the_way)
+{
+    const std::auto_ptr<Accelerator> empty(create_accelerator("linear"));
+    empty->build(std::list<AHittable*>());
+    const SchwarzschildPath path(one_hole(0.001f));
+    Ray3f ray(vec(0.3f, 0, -20), vec(0, 0, 1));
+    HitRecord rec;
+    CHECK(path.follow(*empty, ray, Range(1e-4f, 1e6f), rec) == RayPath::ESCAPED);
+    // 2 r/b
+    CHECK_NEAR(std::atan2(-ray.getDirection()[0], ray.getDirection()[2]), 0.00667f, 0.0003f);
+}
+
 TEST(the_horizon_blocks_straight_shadow_rays)
 {
     const SchwarzschildPath path(one_hole(1));
