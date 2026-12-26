@@ -46,6 +46,7 @@ public:
     Cone(const ConeArgs& args);
     
     virtual ~Cone() {}
+    void surface_uv(const vec3f& p, float scale, float& u, float& v) const;
 
 };
 

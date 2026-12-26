@@ -37,7 +37,9 @@ def copy_sources(dst):
 
 def copy_text(src, dst):
     with open(src, "rb") as f:
-        data = f.read().replace(b"\r\n", b"\n")
+        data = f.read()
+    if not src.lower().endswith((".png", ".jpg", ".jpeg", ".bmp")):
+        data = data.replace(b"\r\n", b"\n")
     with open(dst, "wb") as f:
         f.write(data)
 

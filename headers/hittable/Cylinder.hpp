@@ -49,6 +49,7 @@ public:
     Cylinder(const Cylinder& rhs);
     
     virtual ~Cylinder() {}
+    void surface_uv(const vec3f& p, float scale, float& u, float& v) const;
 
 };
 

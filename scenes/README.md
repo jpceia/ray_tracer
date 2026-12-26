@@ -39,12 +39,54 @@ Each camera produces an image. With several of them, `image.bmp` becomes
 
 ## Materials
 
-`color` is required. `ambient` and `diffusion` default to 1; `specular`,
+`color` is required unless there is a `texture`. `ambient` and `diffusion` default to 1; `specular`,
 `shininess`, `mirror` and `wrinkle` to 0.
 
 `libraries` lists files that hold only materials, by name, such as
 `libraries/materials.json`. Paths are relative to the scene. Later definitions replace
 earlier ones, and those of the scene replace those of the libraries.
+
+## Textures
+
+A material can have an image instead of, or tinted by, its `color`:
+
+```json
+"brick": { "texture": { "file": "textures/brick.jpg", "scale": 4 } }
+```
+
+PNG, JPEG and BMP files are accepted; the path is relative to the file that
+defines the material. `scale` (default 1) is the size of one image:
+
+| shape | how the image lies on it | `scale` |
+|---|---|---|
+| plane, disk | tiled, one tile centered on the point or center | world units |
+| sphere | longitude and latitude, the middle facing -z | fraction of the sphere |
+| cylinder, cone | around the axis, the middle facing -z | fraction of the surface |
+| triangle, parallelogram | first vertex at the bottom left, the others give the two sides | fraction of the sides |
+
+An image reads correctly from the side the normal points to.
+
+## Relief
+
+A grey height map gives a material relief: white is the surface and black lies
+`depth` (world units, default 0.05) below it.
+
+```json
+"brick": {
+  "texture": { "file": "textures/brick.jpg", "scale": 3 },
+  "relief": { "technique": "parallax", "file": "textures/brick_height.jpg", "depth": 0.12 }
+}
+```
+
+| `technique` | what it does |
+|---|---|
+| `bump` (default) | tilts the normal, so that the light shows the relief |
+| `parallax` | also moves the image with the view angle, raised parts covering hollow ones |
+
+`scale` places the height map as in textures, and defaults to the scale of the
+texture. The outline of the shape and its shadows stay smooth. `--relief=bump`,
+`--relief=parallax` or `--relief=off` on the command line replaces the technique
+of every material.
 
 ## Colours
 

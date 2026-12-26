@@ -44,6 +44,7 @@ public:
     Disk(const Disk& rhs);
 
     virtual ~Disk() {}
+    void surface_uv(const vec3f& p, float scale, float& u, float& v) const;
 
 };
 

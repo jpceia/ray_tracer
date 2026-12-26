@@ -35,6 +35,7 @@ public:
     Plane(const Plane& rhs);
     Plane(const PlaneArgs& args);
     virtual ~Plane() {}
+    void surface_uv(const vec3f& p, float scale, float& u, float& v) const;
     bool hit(const Ray3f& ray, const Range& t_rng, HitRecord& rec) const;
 };
 

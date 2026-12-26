@@ -4,6 +4,7 @@
 #include <sstream>
 #include <stdexcept>
 #include "scene/JsonSceneReader.hpp"
+#include "relief/create_relief.hpp"
 #include "scene/items.hpp"
 
 // picojson reads nested values by recursion: a limit keeps the stack safe
@@ -14,6 +15,18 @@ static std::string indexed(const std::string& name, std::size_t index)
     std::ostringstream s;
     s << name << "[" << index << "]";
     return s.str();
+}
+
+// the folder of a file, with its final '/'
+static std::string directory_of(const std::string& fname)
+{
+    std::string::size_type slash = fname.find_last_of('/');
+    return slash == std::string::npos ? "" : fname.substr(0, slash + 1);
+}
+
+static std::string resolve(const std::string& directory, const std::string& name)
+{
+    return !name.empty() && name[0] == '/' ? name : directory + name;
 }
 
 static void check_depth(const std::string& text)
@@ -60,12 +73,56 @@ static picojson::value load_json(const std::string& fname)
     return root;
 }
 
-Material JsonSceneReader::_read_material(const picojson::value& value, const std::string& path)
+Material JsonSceneReader::_read_material(const picojson::value& value, const std::string& path,
+    Scenario& scenario, const std::string& directory)
 {
     JsonObject fields(value, path);
     Material material;
 
-    material.color = fields.colour("color");
+    if (fields.has("texture"))
+    {
+        JsonObject texture(fields.value("texture"), fields.path("texture"));
+        const std::string file = resolve(directory, texture.text("file"));
+        material.texture_scale = texture.number("scale", 1.0f);
+        if (!(material.texture_scale > 0))
+            texture.fail("scale", "must be positive");
+        texture.finish();
+        try
+        {
+            material.texture = scenario.loadTexture(file);
+        }
+        catch (const std::exception& e)
+        {
+            fields.fail("texture", e.what());
+        }
+    }
+    if (fields.has("relief"))
+    {
+        JsonObject relief(fields.value("relief"), fields.path("relief"));
+        const std::string file = resolve(directory, relief.text("file"));
+        const std::string technique = relief.has("technique") ? relief.text("technique") : "bump";
+        const float depth = relief.number("depth", 0.05f);
+        const float scale = relief.number("scale", material.texture_scale);
+        if (!is_relief(technique))
+            relief.fail("technique", "must be one of " RELIEF_NAMES);
+        if (!(depth > 0))
+            relief.fail("depth", "must be positive");
+        if (!(scale > 0))
+            relief.fail("scale", "must be positive");
+        relief.finish();
+        try
+        {
+            material.relief = scenario.addRelief(technique, file, scale, depth);
+        }
+        catch (const std::exception& e)
+        {
+            fields.fail("relief", e.what());
+        }
+    }
+    // the colour tints the image: white if only the image is given
+    material.color = vec3f(255.0f);
+    if (material.texture == NULL || fields.has("color"))
+        material.color = fields.colour("color");
     material.color /= 255.0f;
     material.ambient = fields.number("ambient", material.ambient);
     material.diffusion = fields.number("diffusion", material.diffusion);
@@ -86,13 +143,13 @@ Material JsonSceneReader::_read_material(const picojson::value& value, const std
 }
 
 void JsonSceneReader::_read_materials(const picojson::value& value, const std::string& path,
-    Materials& materials)
+    Materials& materials, Scenario& scenario, const std::string& directory)
 {
     JsonObject names(value, path); // checks that it is an object
 
     const picojson::object& object = value.get<picojson::object>();
     for (picojson::object::const_iterator it = object.begin(); it != object.end(); ++it)
-        materials[it->first] = _read_material(it->second, names.path(it->first));
+        materials[it->first] = _read_material(it->second, names.path(it->first), scenario, directory);
 }
 
 AHittable* JsonSceneReader::_read_object(JsonObject& object, const Material& material)
@@ -197,12 +254,12 @@ void JsonSceneReader::_read_scene(Scenario& scenario, const picojson::value& roo
             const std::string path = indexed("libraries", i);
             require(list[i].is<std::string>(), (path + ": a file name was expected").c_str());
             const std::string name = list[i].get<std::string>();
-            const std::string file = !name.empty() && name[0] == '/' ? name : directory + name;
-            AT_PATH(path, _read_materials(load_json(file), path, materials));
+            const std::string file = resolve(directory, name);
+            AT_PATH(path, _read_materials(load_json(file), path, materials, scenario, directory_of(file)));
         }
     }
     if (scene.has("materials"))
-        _read_materials(scene.value("materials"), "materials", materials);
+        _read_materials(scene.value("materials"), "materials", materials, scenario, directory);
 
     if (scene.has("ambient"))
     {
@@ -267,7 +324,7 @@ void JsonSceneReader::_read_scene(Scenario& scenario, const picojson::value& roo
                 material = it->second;
             }
             else
-                material = _read_material(given, fields.path("material"));
+                material = _read_material(given, fields.path("material"), scenario, directory);
             AHittable* hittable = NULL;
             AT_PATH(path, hittable = _read_object(fields, material));
             try
@@ -287,8 +344,7 @@ void JsonSceneReader::_read_scene(Scenario& scenario, const picojson::value& roo
 
 void JsonSceneReader::read(Scenario& scenario, const std::string& fname) const
 {
-    std::string::size_type slash = fname.find_last_of('/');
-    const std::string directory = slash == std::string::npos ? "" : fname.substr(0, slash + 1);
+    const std::string directory = directory_of(fname);
 
     try
     {

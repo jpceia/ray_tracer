@@ -49,3 +49,9 @@ bool Triangle::_check_boundary(const vec3f& p) const
     float y = v.dot(_coedge2);
     return !(x < 0 || y < 0 || x + y > 1);
 }
+
+void Triangle::surface_uv(const vec3f& p, float scale, float& u, float& v) const
+{
+    u = rt::dot(p - _base, _coedge1) / scale;
+    v = rt::dot(p - _base, _coedge2) / scale;
+}

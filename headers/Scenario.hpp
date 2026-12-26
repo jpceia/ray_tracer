@@ -15,12 +15,16 @@
 
 # include <iostream>
 # include <list>
+# include <map>
 # include <string>
 # include <vector>
 # include "hittable/AHittable.hpp"
 # include "Light.hpp"
 # include "Camera.hpp"
 # include "accel/Accelerator.hpp"
+# include "texture/Texture.hpp"
+# include "relief/Relief.hpp"
+# include "texture/SurfaceSample.hpp"
 
 struct AmbientLight
 {
@@ -37,6 +41,7 @@ struct ScenarioArgs
 	int		n_reflections;
 	int		n_antialias;
 	int		n_threads;
+    std::string relief; // empty: as the scene says; "off" or a technique
 };
 
 class Scenario
@@ -60,6 +65,9 @@ private:
     std::list<AHittable*> _hittables;
     Accelerator* _accelerator;
     bool _prepared; // the accelerator matches the list of shapes
+    std::map<std::string, Texture*> _textures; // by file
+    std::vector<Relief*> _reliefs;
+    std::string _relief_override;
     vec3f *_buf;
     Range _rng;
 
@@ -67,10 +75,14 @@ private:
     Scenario& operator=(const Scenario& rhs);
 
     vec3f _hit_light_contribution(const HitRecord &rec, const Light& light) const;
-    vec3f _reflection_contribution(const HitRecord& rec, int n_reflections) const;
-    vec3f _hit_color(const HitRecord& rec, int n_reflections) const;
-    vec3f _raytrace_single(const Ray3f& primary_ray, int n_reflections) const;
-    vec3f _raytrace_pixel_contribution(float a, float b) const;
+    vec3f _reflection_contribution(const HitRecord& rec, int n_reflections,
+        SurfaceSample* sample, int level) const;
+    vec3f _hit_color(const HitRecord& rec, int n_reflections,
+        SurfaceSample* sample, int level) const;
+    vec3f _raytrace_single(const Ray3f& primary_ray, int n_reflections,
+        SurfaceSample* sample, int level) const;
+    Ray3f _primary_ray(float a, float b) const;
+    vec3f _albedo(const AHittable& object, const vec3f& p) const;
     bool  _is_occluded(const Ray3f &ray, float max_dist) const;
     bool  _raytrace_hit(const Ray3f &ray, const Range& rng, HitRecord& rec) const;
     void  _render(const std::string& fname); // with the current camera
@@ -80,6 +92,11 @@ public:
     ~Scenario();
 
     vec3f raytrace_pixel(int i, int j, int antialias = 1) const;
+    // one sample at the center of the pixel and what it is made of
+    vec3f trace_surface(int i, int j, SurfaceSample& sample) const;
+    // the colour of the pixel from the light it receives, reading the texture
+    // where its ray meets the object; false if the ray misses the object
+    bool shade_surface(int i, int j, const SurfaceSample& sample, vec3f& color) const;
 
     // Getters
     int getWidth() const;
@@ -99,6 +116,12 @@ public:
     void addCamera(const std::string& name, const Camera& camera);
     void addLight(const Light& light);
     void addHittable(AHittable* hittable);
+    // the image of the file, loaded once and owned by the scene
+    const Texture* loadTexture(const std::string& file);
+    // relief from the heights of an image, owned by the scene. The technique of
+    // ScenarioArgs replaces the given one; NULL if it is "off"
+    const Relief* addRelief(const std::string& technique, const std::string& file,
+        float scale, float depth);
     void setPixel(int i, int j, const vec3f& color);
     const vec3f& getPixel(int i, int j) const;
 
@@ -110,6 +133,10 @@ public:
     // renders into fname or, with several cameras, into one file per camera:
     // image.bmp becomes image_<name>.bmp
     void draw(const std::string& fname);
+    // fills the pixels of row i between the samples taken every N pixels, by
+    // interpolating or tracing. surfaces holds what each sample is made of, or
+    // NULL without textures. Rows can be filled in parallel
+    void fill_row(int i, int N, const SurfaceSample* surfaces);
 };
 
 #endif

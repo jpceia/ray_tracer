@@ -72,7 +72,15 @@ inline void load_scene(Scenario& scenario, const std::string& json)
 inline Scenario* make_scene(const std::string& json, ScenarioArgs args)
 {
     Scenario* scenario = new Scenario(args);
-    load_scene(*scenario, json);
+    try
+    {
+        load_scene(*scenario, json);
+    }
+    catch (...)
+    {
+        delete scenario;
+        throw;
+    }
     return scenario;
 }
 

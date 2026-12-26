@@ -11,6 +11,7 @@
 /* ************************************************************************** */
 
 #include "hittable/Sphere.hpp"
+#include "miniRT.hpp"
 
 static BoundingBox sphere_box(const vec3f& center, float radius)
 {
@@ -83,4 +84,12 @@ bool Sphere::_hit_shape(const Ray3f& ray, const Range& t_rng, HitRecord& rec) co
     rec.p = ray.getPointAt(rec.t);
     rec.normal = _get_normal(rec.p).normalize();
     return true;
+}
+
+void Sphere::surface_uv(const vec3f& p, float scale, float& u, float& v) const
+{
+    // longitude and latitude, the image facing -z
+    const vec3f n = (p - _center).normalize();
+    u = static_cast<float>(std::atan2(-n[0], -n[2]) / (2 * M_PI) + 0.5) / scale;
+    v = static_cast<float>(std::asin(std::max(-1.0f, std::min(1.0f, n[1]))) / M_PI + 0.5) / scale;
 }
