@@ -5,10 +5,10 @@
     { "name": "above", "position": [0, 9, -10], "direction": [0, -0.6, 0.8], "fov": 60 }
   ],
   "black_holes": [
-    { "center": [0.22, 1.14, 0], "radius": 0.07 },
-    { "center": [-2.6, 0.9, -1], "radius": 0.05 },
-    { "center": [2.9, 0.1, -2], "radius": 0.05 },
-    { "center": [2.2, 2.6, 1], "radius": 0.05 }
+    { "center": [0.22, 1.14, 0], "radius": 0.007 },
+    { "center": [-2.6, 0.9, -1], "radius": 0.005 },
+    { "center": [2.9, 0.1, -2], "radius": 0.005 },
+    { "center": [2.2, 2.6, 1], "radius": 0.005 }
   ],
   "lights": [
     { "position": [-7, 9, -9], "intensity": 0.65 },
