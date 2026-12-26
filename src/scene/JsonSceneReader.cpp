@@ -6,6 +6,7 @@
 #include "scene/JsonSceneReader.hpp"
 #include "relief/create_relief.hpp"
 #include "raypath/SchwarzschildPath.hpp"
+#include "raypath/WormholePath.hpp"
 #include "scene/items.hpp"
 
 // picojson reads nested values by recursion: a limit keeps the stack safe
@@ -289,6 +290,29 @@ void JsonSceneReader::_read_scene(Scenario& scenario, const picojson::value& roo
         }
         if (!holes.empty())
             scenario.setRayPath(new SchwarzschildPath(holes));
+    }
+    if (scene.has("wormhole"))
+    {
+        JsonObject fields(scene.value("wormhole"), "wormhole");
+        if (scene.has("black_holes"))
+            scene.fail("wormhole", "cannot be combined with black holes");
+        const picojson::array& mouths = fields.array("mouths");
+        if (mouths.size() != 2)
+            fields.fail("mouths", "must have two mouths");
+        vec3f center[2];
+        for (std::size_t i = 0; i < 2; ++i)
+        {
+            JsonObject mouth(mouths[i], indexed("wormhole.mouths", i));
+            center[i] = mouth.vector("center");
+            mouth.finish();
+        }
+        const float radius = fields.number("radius");
+        if (!(radius > 0))
+            fields.fail("radius", "must be positive");
+        if (!((center[0] - center[1]).length() > 2 * radius))
+            fields.fail("mouths", "must not overlap");
+        fields.finish();
+        scenario.setRayPath(new WormholePath(center[0], center[1], radius));
     }
     if (scene.has("cameras"))
     {

@@ -6,6 +6,7 @@
 #include "test.hpp"
 #include "accel/create_accelerator.hpp"
 #include "raypath/SchwarzschildPath.hpp"
+#include "raypath/WormholePath.hpp"
 
 static std::vector<BlackHole> one_hole(float radius)
 {
@@ -101,6 +102,55 @@ TEST(holes_on_both_sides_cancel_each_other)
     CHECK(path.follow(*empty, ray, Range(1e-4f, 1e6f), rec) == RayPath::ESCAPED);
     CHECK_NEAR(ray.getDirection()[0], 0.0f, 1e-4f);
     CHECK(path.hides(Ray3f(vec(10, 0, -5), vec(0, 0, 1)), 10)); // by the second one
+}
+
+// mouths of throat radius 1, far apart, and a ray coming along z which would
+// pass at distance h from the first one
+static RayPath::End enter(float h, Ray3f& ray)
+{
+    const std::auto_ptr<Accelerator> empty(create_accelerator("linear"));
+    empty->build(std::list<AHittable*>());
+    const WormholePath path(vec(0, 0, 0), vec(500, 0, 0), 1);
+    ray = Ray3f(vec(h, 0, -20), vec(0, 0, 1));
+    HitRecord rec;
+    return path.follow(*empty, ray, Range(1e-4f, 1e6f), rec);
+}
+
+TEST(a_ray_aimed_at_the_centre_comes_out_of_the_other_mouth)
+{
+    Ray3f ray(vec(0, 0, 0), vec(0, 0, 1));
+    CHECK(enter(0, ray) == RayPath::ESCAPED);
+    CHECK_NEAR(ray.getOrigin()[0], 500.0f, 1e-2f);
+    CHECK_NEAR(ray.getDirection()[2], 1.0f, 1e-4f);
+}
+
+TEST(only_rays_closer_than_the_throat_go_through)
+{
+    Ray3f ray(vec(0, 0, 0), vec(0, 0, 1));
+    CHECK(enter(0.8f, ray) == RayPath::ESCAPED);
+    CHECK(ray.getOrigin()[0] > 250);
+    CHECK(enter(1.2f, ray) == RayPath::ESCAPED);
+    CHECK(ray.getOrigin()[0] < 250);
+}
+
+TEST(light_passing_far_from_a_mouth_bends_as_the_ellis_metric_says)
+{
+    Ray3f ray(vec(0, 0, 0), vec(0, 0, 1));
+    CHECK(enter(5, ray) == RayPath::ESCAPED);
+    // pi/4 (b/h)^2 + 9 pi/64 (b/h)^4, towards the mouth
+    CHECK_NEAR(std::atan2(-ray.getDirection()[0], ray.getDirection()[2]), 0.0321f, 0.002f);
+}
+
+TEST(overlapping_mouths_are_refused)
+{
+    bool thrown = false;
+    try
+    {
+        delete make_scene(room("\"wormhole\": {\"mouths\": [{\"center\": [0,0,0]},"
+            " {\"center\": [1,0,0]}], \"radius\": 1},"), scenario_args(8, 8));
+    }
+    catch (const std::exception&) { thrown = true; }
+    CHECK(thrown);
 }
 
 TEST(a_black_hole_needs_a_positive_radius)

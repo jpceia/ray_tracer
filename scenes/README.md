@@ -109,6 +109,17 @@ A ball around a hole (`heavyballs.json`) looks like a very dense object: outside
 it, gravity is the same as that of the hole alone. The ball must be larger than
 the black disk, 2.6 times the horizon radius, to hide it.
 
+## Wormhole
+
+```json
+"wormhole": { "mouths": [ { "center": [-2.8, 0.7, 0] }, { "center": [2.8, 0.7, 0] } ], "radius": 1.3 }
+```
+
+An Ellis wormhole of throat `radius`: each mouth shows, like a window, what is
+behind the other one, and light passing outside is bent a little. Both mouths
+being in the same room is an approximation. It cannot be combined with black
+holes; shadows are straight and every pixel is traced, as with them.
+
 ## Colours
 
 `"#rrggbb"`, `[r, g, b]` from 0 to 255, or one of: black, white, gray, grey,
