@@ -1,3 +1,4 @@
+#include "profile/Profiler.hpp"
 #include "task/EdgeRowTask.hpp"
 
 EdgeRowTask::EdgeRowTask(const EdgeDetector& detector, const vec3f* image, int width, int height,
@@ -8,5 +9,6 @@ EdgeRowTask::EdgeRowTask(const EdgeDetector& detector, const vec3f* image, int w
 
 void EdgeRowTask::run()
 {
+    profile::Work work(profile::EDGES);
     _detector.find_row(_image, _width, _height, _i, _columns);
 }

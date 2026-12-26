@@ -11,6 +11,7 @@
 /* ************************************************************************** */
 
 #include "Scenario.hpp"
+#include "profile/Profiler.hpp"
 #include "miniRT.hpp"
 #include "antialias/GradientEdges.hpp"
 #include "task/EdgeRowTask.hpp"
@@ -310,6 +311,10 @@ void Scenario::fill_row(int i, int N, const SurfaceSample* surfaces)
                     }
                     shaded = shade_surface(i, j, sample, color);
                 }
+                if (shaded)
+                    profile::count<profile::SHADED_PIXELS>();
+                else
+                    profile::count<profile::TRACED_PIXELS>();
                 setPixel(i, j, shaded ? color : raytrace_pixel(i, j, 1));
                 continue;
             }
@@ -325,9 +330,13 @@ void Scenario::fill_row(int i, int N, const SurfaceSample* surfaces)
             std::max((c0 - c1).lengthSquared(), (c2 - c3).lengthSquared()),
             std::max((c0 - c2).lengthSquared(), (c1 - c3).lengthSquared()));
         if (grad > epsilon) // recalculate
+        {
+            profile::count<profile::TRACED_PIXELS>();
             setPixel(i, j, raytrace_pixel(i, j, 1));
+        }
         else // interpolate
         {
+            profile::count<profile::INTERPOLATED_PIXELS>();
             vec3f color;
             color += c0 * (i1 - i) * (j1 - j);
             color += c1 * (i1 - i) * (j - j0);
@@ -360,7 +369,10 @@ void Scenario::_render(const std::string& fname)
     if (!file.is_open())
         throw std::runtime_error("Could not open file: " + fname);
 
-    prepare(); // before the threads start: they only read the accelerator
+    {
+        profile::Phase phase(profile::PREPARE);
+        prepare(); // before the threads start: they only read the accelerator
+    }
 
     WorkManager manager(_threads);
 
@@ -374,44 +386,60 @@ void Scenario::_render(const std::string& fname)
     const bool textured = !_textures.empty();
     const int grid_width = static_cast<int>(columns.size());
     std::vector<SurfaceSample> surfaces(textured ? grid_width * ((_height - 1) / N + 1) : 0);
-    for (int i = 0; i < _height; i += N)
-        if (textured)
-            manager.push_task(new TraceSurfaceTask(*this, i, columns, &surfaces[i / N * grid_width]));
-        else
-            manager.push_task(new DrawRowTask(*this, i, columns, 1));
-    manager.push_task(NULL);
-    manager.init();
-    manager.wait();
-    manager.reset();
+    {
+        profile::Phase phase(profile::SAMPLES);
+        for (int i = 0; i < _height; i += N)
+            if (textured)
+                manager.push_task(new TraceSurfaceTask(*this, i, columns, &surfaces[i / N * grid_width]));
+            else
+                manager.push_task(new DrawRowTask(*this, i, columns, 1));
+        manager.push_task(NULL);
+        manager.init();
+        manager.wait();
+        manager.reset();
+    }
 
-    // Draw full image
     const SurfaceSample* samples = textured ? &surfaces[0] : NULL;
-    for (int i = 0; i < _height; ++i)
-        manager.push_task(new FillRowTask(*this, i, N, samples));
-    manager.push_task(NULL);
-    manager.init();
-    manager.wait();
-    manager.reset();
+    // Draw full image
+    {
+        profile::Phase phase(profile::FILL);
+        for (int i = 0; i < _height; ++i)
+            manager.push_task(new FillRowTask(*this, i, N, samples));
+        manager.push_task(NULL);
+        manager.init();
+        manager.wait();
+        manager.reset();
+    }
 
     // Find the pixels to anti-alias. All rows first: it reads the neighbours,
     // which the anti-aliasing changes
     std::vector<std::vector<int> > edges(_height);
-    for (int i = 0; i < _height; ++i)
-        manager.push_task(new EdgeRowTask(*_edges, _buf, _width, _height, i, edges[i]));
-    manager.push_task(NULL);
-    manager.init();
-    manager.wait();
-    manager.reset();
+    {
+        profile::Phase phase(profile::EDGES);
+        for (int i = 0; i < _height; ++i)
+            manager.push_task(new EdgeRowTask(*_edges, _buf, _width, _height, i, edges[i]));
+        manager.push_task(NULL);
+        manager.init();
+        manager.wait();
+        manager.reset();
+    }
 
     // Draw anti-aliased image
-    for (int i = 0; i < _height; ++i)
-        if (!edges[i].empty())
-            manager.push_task(new DrawRowTask(*this, i, edges[i], _antialias));
-    manager.push_task(NULL);
-    manager.init();
-    manager.wait();
-    write_bmp(file, _width, _height, _buf);
-    file.close();
+    {
+        profile::Phase phase(profile::ANTIALIAS);
+        for (int i = 0; i < _height; ++i)
+            if (!edges[i].empty())
+                manager.push_task(new DrawRowTask(*this, i, edges[i], _antialias));
+        manager.push_task(NULL);
+        manager.init();
+        manager.wait();
+    }
+
+    {
+        profile::Phase phase(profile::WRITE);
+        write_bmp(file, _width, _height, _buf);
+        file.close();
+    }
     if (file.fail())
         throw std::runtime_error("Could not write file: " + fname);
 }
@@ -446,6 +474,7 @@ vec3f    Scenario::_albedo(const AHittable& object, const vec3f& p) const
 vec3f    Scenario::trace_surface(int i, int j, SurfaceSample& sample) const
 {
     sample = SurfaceSample();
+    profile::count<profile::PRIMARY_RAYS>();
     vec3f color = _raytrace_single(_primary_ray(j + 0.5f, i + 0.5f), _reflections, &sample, 0);
     for (std::size_t c = 0; c < 3; ++c)
         color[c] = clamp_unit(color[c]);
@@ -473,6 +502,7 @@ vec3f    Scenario::raytrace_pixel(int i, int j, int antialias) const
         throw std::logic_error("Scenario::prepare() must be called before tracing");
 
     antialias = antialias ? antialias : _antialias;
+    profile::count<profile::PRIMARY_RAYS>(antialias * antialias);
     for (int k = 0; k < antialias; ++k)
     {
         a = (float)j + ((0.5 + k) / antialias);
@@ -521,6 +551,7 @@ vec3f   Scenario::_reflection_contribution(const HitRecord& rec, int n_reflectio
     SurfaceSample* sample, int level) const
 {
     const Material& mat = rec.hittable->getMaterial();
+    profile::count<profile::REFLECTION_RAYS>();
     Ray3f ray(rec.p, rec.reflected);
     vec3f color_shadow = _raytrace_single(ray, n_reflections - 1, sample, level + 1);
     return (color_shadow * mat.mirror);
@@ -554,6 +585,7 @@ vec3f    Scenario::_hit_color(const HitRecord& rec, int n_reflections,
 // Shadow rays only need to know if anything is in the way, not what is closest
 bool    Scenario::_is_occluded(const Ray3f &ray, float max_dist) const
 {
+    profile::count<profile::SHADOW_RAYS>();
     return _accelerator->occluded(ray, _rng, max_dist);
 }
 

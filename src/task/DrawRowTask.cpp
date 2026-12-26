@@ -10,6 +10,7 @@
 /*                                                                            */
 /* ************************************************************************** */
 
+#include "profile/Profiler.hpp"
 #include "task/DrawRowTask.hpp"
 
 DrawRowTask::DrawRowTask(Scenario& scenario, int i, const std::vector<int>& columns, int antialias) :
@@ -19,6 +20,9 @@ DrawRowTask::DrawRowTask(Scenario& scenario, int i, const std::vector<int>& colu
 
 void DrawRowTask::run()
 {
+    profile::Work work(_antialias > 1 ? profile::ANTIALIAS : profile::SAMPLES);
+    if (_antialias > 1)
+        profile::count<profile::ANTIALIASED_PIXELS>(_columns.size());
     // every task owns different pixels of the buffer: no lock needed
     for (std::size_t k = 0; k < _columns.size(); ++k)
     {

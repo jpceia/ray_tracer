@@ -10,6 +10,7 @@
 /*                                                                            */
 /* ************************************************************************** */
 
+#include "profile/Profiler.hpp"
 #include "miniRT.hpp"
 #include <iostream>
 #include <cstdlib>
@@ -101,8 +102,12 @@ int	main(int argc, char **argv)
 	{
 		Scenario scenario(args);
 		scenario.setAccelerator(accelerator.release());
-		update_scenario_from_file(scenario, argv[1]); // parse scenario
+		{
+			profile::Phase phase(profile::LOAD);
+			update_scenario_from_file(scenario, argv[1]); // parse scenario
+		}
 		scenario.draw(argv[2]);
+		profile::report(std::cerr);
 	}
 	catch (const std::exception& e)
 	{

@@ -6,6 +6,7 @@ C++98 ray tracer: reads a JSON scene file and writes a BMP image.
 
 - `src/`, `headers/` - sources (`hittable/` geometry, `scene/` scene reading, `task/` thread pool)
 - `headers/antialias/`, `src/antialias/` - which pixels get more samples
+- `headers/profile/`, `src/profile/` - timers and counters of profile and debug builds
 - `headers/accel/`, `src/accel/` - how rays find the shapes they hit (see `headers/accel/README.md`)
 - `headers/scene/`, `src/scene/` - the scene formats (see `scenes/README.md`); `headers/texture/`, `src/texture/` - image textures; `headers/relief/`, `src/relief/` - bump and parallax mapping; `headers/third_party/` - picojson, stb_image
 - `scenes/` - example scenes shown in the README; `scenes/edge/` - missing sections; `scenes/libraries/` - shared materials; `scenes/legacy/` - an old `.rt` scene
@@ -27,6 +28,7 @@ make
 make test                              # unit and command line tests
 make SANITIZE=address,undefined test   # memory errors and undefined behaviour
 make SANITIZE=thread test              # data races
+make PROFILE=1                         # obj/profile/ray_tracer prints where the time goes
 ```
 
 Unit tests live in `tests/unit/` (harness in `tests/test.hpp`), command line
